@@ -1,0 +1,118 @@
+// A lesson: see the pattern, guess, get the rule, meet the trap. Then straight into practice.
+
+import { app, go, save, sheet, stage } from "../app";
+import { stepOf, type LessonCard, type StepId } from "../content/steps";
+import { ladder, shuffle } from "../learn/exercises";
+import { stepRound } from "../learn/session";
+import { fill, isCold, skill, tally } from "../state";
+import { dish, steam } from "./art";
+import { askSheet } from "./ask";
+import { block, markup } from "./blocks";
+import { h, icon, iconBtn, type Child } from "./dom";
+import { play } from "./player";
+import { VISUAL } from "./rules";
+
+const rows = (r?: [string, string][]) => r && h("ul", { class: "rows" }, r.map(([tr, de], i) => h("li", { style: `--i:${i}` }, h("span", { lang: "tr" }, markup(tr)), h("span", { class: "de" }, de))));
+
+const lay = (top: Child[], bottom: Child[]) => [h("section", { class: "ask" }, ...top), h("section", { class: "act" }, ...bottom)];
+
+function drawCard(c: LessonCard, unlock: () => void): HTMLElement[] {
+  switch (c.t) {
+    case "look":
+      unlock();
+      return lay([h("h2", {}, c.head)], [rows(c.rows)]);
+    case "rule":
+      unlock();
+      return lay([h("h2", {}, c.head), h("p", { class: "say" }, c.text)], [c.visual !== "none" && c.visual !== "buffer" && c.visual !== "persons" && VISUAL[c.visual](), rows(c.rows)]);
+    case "trap":
+      unlock();
+      return lay([h("h2", {}, c.head), h("p", { class: "say" }, c.text)], [h("div", { class: "versus" }, h("p", { class: "bad", lang: "tr" }, icon("close", 26), h("s", {}, c.wrong)), h("p", { class: "ok", lang: "tr" }, icon("check", 26), markup(c.right)))]);
+    case "tip":
+      unlock();
+      return lay([h("h2", {}, c.text)], [h("div", { class: "tip" }, h("p", { class: "bubble", lang: "tr" }, c.tr), h("p", { class: "de" }, c.de))]);
+    case "quiz": {
+      const slot = h("span", { class: "gap" }, " ");
+      const why = h("p", { class: "say", role: "status" });
+      const opts = shuffle(c.options.map((o, i) => ({ o, i })));
+      const btns = opts.map(({ o, i }) => h("button", { class: "opt", type: "button", lang: "tr", onclick: () => {
+        if (btns.some((b) => b.disabled)) return;
+        btns.forEach((b, j) => {
+          b.disabled = true;
+          if (opts[j].i === c.answer) b.classList.add("ok");
+          else if (opts[j].i === i) b.classList.add("no");
+        });
+        slot.replaceChildren(block(c.options[c.answer], "case"));
+        why.textContent = c.why;
+        unlock();
+      } }, o));
+      const spaced = ["mı", "mi", "mu", "mü"].includes(c.options[c.answer]);
+      return lay([h("h2", {}, c.head), h("p", { class: "line", lang: "tr" }, c.word, spaced ? " " : "", slot)], [h("div", { class: "opts two" }, btns), why]);
+    }
+  }
+}
+
+export function startLesson(id: StepId) {
+  const s = stepOf(id)!;
+  let i = 0;
+  const dots = h("div", { class: "dots", "aria-hidden": "true" }, s.cards.map(() => h("i")));
+  let box = h("div", { class: "box" });
+  const foot = h("footer", { class: "foot" });
+  const room = stage("lesson", h("header", { class: "stagebar" }, iconBtn("close", "Lektion beenden", () => go()), dots, iconBtn("ask", "Fragen", () => askSheet(`${s.title} (${s.tag})`))), box, foot);
+
+  room.dataset.course = String(s.course);
+
+  function show() {
+    [...dots.children].forEach((d, j) => d.classList.toggle("on", j <= i));
+    const last = i === s.cards.length - 1;
+    const btn = h("button", { class: "btn wide", type: "button", disabled: true, onclick: () => {
+      i++;
+      if (i < s.cards.length) show();
+      else practise(id);
+    } }, last ? "Ausprobieren" : "Weiter");
+    const card = h("div", { class: "box enter" }, ...drawCard(s.cards[i], () => (btn.disabled = false)));
+    card.firstElementChild!.append(h("div", { class: "corner" }, dish(id)));
+    box.replaceWith(card);
+    box = card;
+    foot.replaceChildren(btn);
+    if (!btn.disabled) btn.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+  show();
+}
+
+function finishStep(id: StepId) {
+  const k = skill(app.S.skills, id);
+  if (!k.learned) k.learned = Date.now();
+}
+
+export const practise = (id: StepId) => play(stepRound(app.S, id), { kind: "step", step: id, onEnd: () => finishStep(id) });
+
+/** For things you already know from elsewhere: six questions, five right, done. */
+const test = (id: StepId) =>
+  play(ladder(id, 6, 1).map((ex) => ({ t: "ex", ex })), { kind: "test", step: id, onEnd: (r) => r.right >= 5 && finishStep(id) });
+
+export function stepSheet(id: StepId) {
+  const s = stepOf(id)!;
+  const k = app.S.skills.steps[id];
+  const t = tally(k, 0, Infinity, 20);
+  const learned = !!k?.learned;
+  const close = (f: () => void) => () => {
+    d.close();
+    f();
+  };
+  const d = sheet(s.dish,
+    h("div", { class: "stepsheet" },
+      h("div", { class: "plate-big" }, learned && !isCold(k) && steam(), dish(id)),
+      h("h3", {}, s.title),
+      h("p", { class: "muted" }, `${learned ? "Du kannst" : "Danach kannst du"} ${s.can}.`),
+      learned && h("div", { class: "meter" }, h("i", { style: `width:${Math.round(fill(k) * 100)}%` })),
+      learned && h("p", { class: "muted small" }, t.n ? `${t.right} der letzten ${t.n} richtig${isCold(k) ? ", wird kalt" : ""}` : ""),
+      h("div", { class: "col" },
+        learned
+          ? [h("button", { class: "btn", type: "button", onclick: close(() => practise(id)) }, isCold(k) ? "Aufwärmen" : "Üben"), h("button", { class: "btn ghost", type: "button", onclick: close(() => startLesson(id)) }, "Lektion noch einmal")]
+          : [h("button", { class: "btn", type: "button", onclick: close(() => startLesson(id)) }, "Lernen"), h("button", { class: "btn ghost", type: "button", onclick: close(() => test(id)) }, "Kann ich schon")],
+      ),
+    ),
+  );
+  save();
+}

@@ -1,56 +1,64 @@
 # Öğretmen
 
-A small app for learning the everyday, spoken Turkish you need with a Turkish partner's family: meals at the parents', small talk with her dad, Bayram visits, polite forms and family words.
+An app for learning the everyday Turkish you need with a Turkish partner's family. The interface is German, all practice is written, and grammar is the backbone.
 
 It runs as a **claude.ai artifact**, so the Claude features use your normal Claude subscription. There's no API key and no server.
 
 **Open it:** https://claude.ai/artifact/BZzcfgC44qiHaTGFro4Hdt
 
-## What's in it
+**Why it works the way it does:** the research behind it (language learning in general, Turkish in particular, and what Turks say about it) is in [Wie man am besten Türkisch lernt](https://claude.ai/artifact/H5ZynbLwKvhzQHTPcvJv1y).
 
-Everything is written practice: you type the Turkish.
+## What's in it
 
 | Tab | What it does |
 | --- | --- |
-| **Home** | Review count, progress ring, and shortcuts to Drill, Chat and Dream. |
-| **Review** | Spaced-repetition flashcards (SM-2 style). You see the English and type the Turkish. Missing Turkish letters count as "almost"; a row of ç ğ ı İ ö ş ü buttons helps without a Turkish keyboard. Flip-card mode is one tap away. |
-| **Drill** | Grammar drills, typed: noun cases (plural, in/at, from, to, the, of, my, with) on everyday nouns, and verb tenses (present -iyor, negative, past -di, future -ecek) for all six persons. Rounds of 10; forms you get wrong come up more often. The suffix explorer shows every form of a noun and the rule behind it. |
-| **Chat** | Written role-play with Claude as a member of her family (first dinner, tea with her dad, Bayram at grandma's, …). Gentle corrections under your lines, an idea for what to write next, one tap to save phrases. |
-| **Words** | About 220 cards: family phrases with cultural notes, plus vocabulary for food, home, people, time, numbers, verbs, adjectives and question words. Add your own. |
+| **Sofra** | A table with 16 dishes. Each dish is one grammar step, from the plural (simit) to the way people really text (Türk kahvesi). A plate fills as your answers get more accurate and goes cold when it's time to come back. *Hadi!* starts a mixed round of about ten minutes, *Wackelt* practises the rule you break most, and *Sprint* is 60 seconds of vowel harmony. |
+| **Wörter** | 223 cards in topics, plus your own. New cards are shown first, then recalled by typing. Scheduling is FSRS-6. |
+| **Familie** | Written role-play with Claude as a member of the family, with three missions per scene. Corrections can be challenged ("Stimmt das?"), which asks for a second opinion. *Satz-Röntgen* takes a message you received and splits every word into its building blocks. |
+| **Träume** | What the app has noticed about you, what it suggests, and whether earlier suggestions helped. |
+
+There's no streak to lose: a week shows tea glasses that fill, and an empty day stays empty without a penalty.
+
+## Grammar comes from rules, not from Claude
+
+`src/tr/morph.ts` builds every form from its parts (vowel harmony, buffer letters, consonant changes) and keeps the reason for each part. The exercises, the coloured building blocks, the wrong answers offered as options and the explanation after a mistake all come from there. So a grammar exercise is never graded by a language model, and works without Claude.
+
+A wrong answer is compared with the correct form and filed under the rule that broke (harmony, d or t, buffer letter, soft consonant, wrong ending, wrong person, …). That record drives the targeted practice, the mix of the daily round and the dreams.
 
 ## Dreaming
 
 Based on Lamis Mukta's talk *Learning while you sleep: beyond memory to dreaming* (AI Native DevCon, June 2026), adapted from agents to a learner:
 
-- **In-session notes stay small.** While you practise, the app only records what happened: corrections from chats, flashcards you missed, grammar drill misses and accuracy, and chat transcripts.
-- **Dreaming is a separate pass.** On demand, or once a day by itself if you turn that on, Claude reads across recent conversations, corrections and your weakest cards together with its current memory of you. It looks for things no single session shows: recurring mistakes, new strengths, entries that contradict each other, and weak spots that have stopped showing up.
-- **It proposes and you decide.** A dream proposes memory changes (new, update, forget), each with the reason, how often it saw the pattern and quoted evidence, plus new flashcards and new role-play scenes aimed at your weak spots. Nothing changes until you apply it, and you can untick any item.
-- **Memory is versioned.** Every applied dream saves the previous memory, and you can restore any earlier version.
-- **Memory feeds back into practice.** Role-play characters steer the conversation toward your weak spots, and dream cards come up first in reviews.
+- **In-session notes stay small.** While you practise, the app only records what happened.
+- **Dreaming is a separate pass.** On demand, or once a day by itself if you turn that on, Claude reads across recent sessions and mistakes together with its memory of you, and looks for patterns no single session shows.
+- **It proofreads itself.** New cards and exercises go through a second Claude call that only checks the Turkish. Whatever fails, or doesn't fit the format, is dropped.
+- **It proposes and you decide.** Memory changes, cards, gap sentences and chat scenes each come with a reason and evidence. Nothing changes until you accept it, and earlier versions of the memory can be restored.
+- **It's measured.** Accuracy before a dream is stored with it and compared with your answers afterwards.
 
 ## Where your data lives
 
-In claude.ai, everything is stored in the artifact's private per-person store (`data/users/<you>/`), so it follows you across devices and nobody else who opens the artifact can see it. Run locally, it falls back to `localStorage` and the Claude features are switched off.
+In claude.ai, everything is stored in the artifact's private per-person store under `data/users/<you>/`: `deck2`, `profile2`, `log2` and `skills2`. The first version's documents (`deck`, `profile`, `log`) are read once to carry progress over and are never changed, so they remain as a backup.
+
+Run locally, the app falls back to `localStorage` and the Claude features are switched off.
 
 ## Develop
 
 ```sh
 npm install
 npm run dev      # local preview (Claude features off outside claude.ai)
-npm test         # suffix and verb rules, answer checking, scheduler, dream memory changes
+npm test         # word forms, answer checking, exercises, scheduler, migration, dreams
 npm run build    # writes dist/artifact.html, the single page that gets published
 ```
 
-To publish a new version, build and publish `dist/artifact.html` as an artifact with these capabilities: `sample` (asks Claude on your plan), and `db` and `user` (your saved progress). In Claude Code you can just ask Claude to "publish dist/artifact.html to the Öğretmen artifact".
+To publish a new version, build and publish `dist/artifact.html` to the same artifact. It needs the capabilities `sample` (asks Claude on your plan), `db` and `user` (your saved progress).
 
 ## Code map
 
-- `src/phrases.ts` starter deck
-- `src/srs.ts` spaced-repetition scheduler
-- `src/suffix.ts` vowel harmony and noun suffix rules
-- `src/verbs.ts` verb tenses
-- `src/drill.ts` typed-answer checking and drill generation
-- `src/ai.ts` role-play and dreaming prompts, and applying accepted memory changes
-- `src/store.ts` persistence (artifact store or localStorage)
-- `src/main.ts` the UI
+- `src/tr/` Turkish: word forms and their reasons (`morph`), vocabulary for exercises (`lexicon`), checking and diagnosing answers (`check`)
+- `src/content/` the 16 steps, cards, chat scenes and coffee fortunes
+- `src/learn/` memory model (`fsrs`), exercise generator (`exercises`), putting rounds together (`session`)
+- `src/state.ts` what is remembered, and applying or measuring dreams
+- `src/store.ts` loading, saving and carrying over the first version's data
+- `src/ai.ts` everything that asks Claude, and the checks on what comes back
+- `src/ui/` the screens; `src/app.ts` holds them together
 - `scripts/build-artifact.mjs` inlines the build into one page

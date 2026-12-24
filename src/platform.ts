@@ -4,47 +4,50 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Any = any;
 
+type Input = string | { role: "user" | "assistant"; content: string }[];
+
+export interface SampleOpts {
+  signal?: AbortSignal;
+  modelTier?: "quick" | "default" | "complex";
+  cache?: boolean;
+  onText?: (e: { text: string; delta: string }) => void;
+}
+
 export interface Sample {
-  (input: string | { role: "user" | "assistant"; content: string }[], opts?: Any): Promise<{ text: string }>;
-  json<T>(input: string | { role: "user" | "assistant"; content: string }[], opts?: Any): Promise<T>;
+  (input: Input, opts?: SampleOpts): Promise<{ text: string }>;
+  json<T>(input: Input, opts?: SampleOpts): Promise<T>;
 }
 
 export interface Platform {
   sample: Sample | null;
   db: Any | null;
   user: Any | null;
-  tts: Any | null;
-  dictation: Any | null;
 }
 
-function use(name: string): Promise<Any | null> {
+const use = (name: string): Promise<Any | null> => {
   const claude = (window as Any).claude;
-  if (!claude?.use) return Promise.resolve(null);
-  return claude.use(name).catch(() => null);
-}
+  return claude?.use ? claude.use(name).catch(() => null) : Promise.resolve(null);
+};
 
 export async function loadPlatform(): Promise<Platform> {
-  const [sample, db, user, tts, dictation] = await Promise.all(
-    ["sample", "db", "user", "tts", "dictation"].map(use),
-  );
-  return { sample, db, user, tts, dictation };
+  const [sample, db, user] = await Promise.all(["sample", "db", "user"].map(use));
+  return { sample, db, user };
 }
 
 export function errorText(e: unknown): string {
-  const code = (e as Any)?.code as string | undefined;
-  switch (code) {
+  switch ((e as Any)?.code as string | undefined) {
     case "not_granted":
-      return "Claude access was declined for this page. You can allow it from the artifact's Permissions menu.";
+      return "Claude ist für diese Seite nicht freigegeben. Du kannst es im Menü der Seite unter Berechtigungen erlauben.";
     case "rate_limited":
-      return "You've hit your Claude usage limit for now. Try again a little later.";
+      return "Dein Claude-Limit ist gerade erreicht. Versuch es später noch einmal.";
     case "prompt_too_large":
-      return "That was too much text for one request.";
+      return "Das war zu viel Text auf einmal.";
     case "invalid_json":
     case "empty_completion":
-      return "Claude's answer came back garbled. Please try again.";
+      return "Die Antwort kam unlesbar an. Bitte noch einmal versuchen.";
     case "cancelled":
-      return "Stopped.";
+      return "Angehalten.";
     default:
-      return (e as Any)?.message ?? "Something went wrong talking to Claude. Please try again.";
+      return "Claude ist gerade nicht erreichbar. Bitte noch einmal versuchen.";
   }
 }
