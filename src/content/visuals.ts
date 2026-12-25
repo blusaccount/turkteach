@@ -60,7 +60,7 @@ const TEA = {
   iyor: o("iyor", "-iyorum", "tense", "iç|iyor:tense|um:person", "ich trinke gerade"),
   miyor: o("miyor", "-miyorum", "neg", "iç|mi:neg|yor:tense|um:person", "ich trinke nicht"),
   ecek: o("ecek", "-eceğim", "tense", "iç|eceğ:tense|im:person", "ich werde trinken"),
-  ir: o("ir", "-erim", "tense", "iç|er:tense|im:person", "ich trinke immer, gern"),
+  ir: o("ir", "-erim", "tense", "iç|er:tense|im:person", "ich trinke das jeden Tag"),
 };
 
 export const VISUALS = {
@@ -150,7 +150,7 @@ export const VISUALS = {
   peopleLets: {
     art: "people", head: "Wer geht los?", start: "none",
     options: [o("ben", "gideyim", "mood", "gid|eyim:mood", "ich gehe mal"), o("biz", "gidelim", "mood", "gid|elim:mood", "lass uns gehen"), o("sen", "git", "stem", "git", "geh!"), o("siz", "gidin", "person", "gid|in:person", "gehen Sie! geht!")],
-    missions: [{ ask: "Wir gehen zusammen los", want: "biz" }, { ask: "Ich gehe, bleib du ruhig sitzen", want: "ben" }, { ask: "Schick beide höflich los", want: "siz" }],
+    missions: [{ ask: "Wir gehen zusammen los", want: "biz" }, { ask: "Ich gehe, bleib du ruhig sitzen", want: "ben" }, { ask: "Schick die beiden höflich los", want: "siz" }],
   },
   teaNow: {
     art: "tea", head: "Mitten im Schluck", start: "none",
@@ -158,7 +158,7 @@ export const VISUALS = {
     missions: [{ ask: "Trink gerade Tee", want: "iyor" }, { ask: "Und jetzt nicht", want: "miyor" }],
   },
   teaPast: {
-    art: "tea", head: "Leer oder noch dabei?", start: "none",
+    art: "tea", head: "Schon leer oder noch dabei?", start: "none",
     options: [TEA.iyor, TEA.di],
     missions: [{ ask: "Das Glas ist schon leer", want: "di" }, { ask: "Du trinkst noch", want: "iyor" }],
   },
@@ -185,10 +185,10 @@ export const VISUALS = {
   gate: {
     art: "gate", head: "Wollen, können, nicht können", start: "none",
     options: [o("want", "gelmek istiyorum", "mood", "gel|mek:mood isti|yor:tense|um:person", "ich will kommen"), o("can", "gelebilirim", "mood", "gel|ebil:mood|ir:tense|im:person", "ich kann kommen"), o("cannot", "gelemem", "neg", "gel|e:mood|me:neg|m:person", "ich kann nicht kommen")],
-    missions: [{ ask: "Der Weg ist frei", want: "can" }, { ask: "Die Schranke bleibt zu", want: "cannot" }, { ask: "Du träumst erst davon", want: "want" }],
+    missions: [{ ask: "Der Weg ist frei", want: "can" }, { ask: "Die Schranke bleibt zu", want: "cannot" }, { ask: "Noch ist es nur ein Wunsch", want: "want" }],
   },
   shoes: {
-    art: "shoes", head: "Gesehen oder nur Spuren?", start: "seen",
+    art: "shoes", head: "Selbst gesehen oder nicht?", start: "seen",
     options: [o("di", "geldi", "tense", "Ayşe gel|di:tense", "Ayşe ist gekommen, ich war dabei"), o("mis", "gelmiş", "tense", "Ayşe gel|miş:tense", "Ayşe ist wohl gekommen")],
     missions: [
       { ask: "Du siehst sie hereinkommen", show: "seen", want: "di", why: "Selbst gesehen, also -di." },

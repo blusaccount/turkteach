@@ -15,6 +15,9 @@ import { visualCard } from "./scenes";
 
 const rows = (r?: [string, string][]) => r && h("ul", { class: "rows" }, r.map(([tr, de], i) => h("li", { style: `--i:${i}` }, h("span", { lang: "tr" }, markup(tr)), h("span", { class: "de" }, de))));
 
+/** Keeps the hyphen of an ending on the same line as its letters: never "-" and then "elim". */
+const glue = (s: string) => s.replace(/(^|[\s(/])-(?=\p{L})/gu, "$1-\u2060");
+
 const lay = (top: Child[], bottom: Child[]) => [h("section", { class: "ask" }, ...top), h("section", { class: "act" }, ...bottom)];
 
 /** `more` is set by cards with several tasks: it moves to the next one and is false after the last. */
@@ -22,13 +25,13 @@ function drawCard(c: LessonCard, unlock: () => void, more: (f: () => boolean) =>
   switch (c.t) {
     case "look":
       unlock();
-      return lay([h("h2", {}, c.head)], [rows(c.rows)]);
+      return lay([h("h2", {}, glue(c.head))], [rows(c.rows)]);
     case "rule":
       unlock();
-      return lay([h("h2", {}, c.head), h("p", { class: "say" }, c.text)], [c.visual !== "none" && c.visual !== "buffer" && c.visual !== "persons" && VISUAL[c.visual](), rows(c.rows)]);
+      return lay([h("h2", {}, glue(c.head)), h("p", { class: "say" }, glue(c.text))], [c.visual !== "none" && c.visual !== "buffer" && c.visual !== "persons" && VISUAL[c.visual](), rows(c.rows)]);
     case "trap":
       unlock();
-      return lay([h("h2", {}, c.head), h("p", { class: "say" }, c.text)], [h("div", { class: "versus" }, h("p", { class: "bad", lang: "tr" }, icon("close", 26), h("s", {}, c.wrong)), h("p", { class: "ok", lang: "tr" }, icon("check", 26), markup(c.right)))]);
+      return lay([h("h2", {}, glue(c.head)), h("p", { class: "say" }, glue(c.text))], [h("div", { class: "versus" }, h("p", { class: "bad", lang: "tr" }, icon("close", 26), h("s", {}, c.wrong)), h("p", { class: "ok", lang: "tr" }, icon("check", 26), markup(c.right)))]);
     case "see": {
       const v = visualCard(c.vis, unlock);
       more(v.advance);
@@ -39,7 +42,7 @@ function drawCard(c: LessonCard, unlock: () => void, more: (f: () => boolean) =>
     }
     case "tip":
       unlock();
-      return lay([h("h2", {}, c.text)], [h("div", { class: "tip" }, h("p", { class: "bubble", lang: "tr" }, c.tr), h("p", { class: "de" }, c.de))]);
+      return lay([h("h2", {}, glue(c.text))], [h("div", { class: "tip" }, h("p", { class: "bubble", lang: "tr" }, c.tr), h("p", { class: "de" }, c.de))]);
     case "quiz": {
       const slot = h("span", { class: "gap" }, " ");
       const why = h("p", { class: "say", role: "status" });
@@ -52,7 +55,7 @@ function drawCard(c: LessonCard, unlock: () => void, more: (f: () => boolean) =>
           else if (opts[j].i === i) b.classList.add("no");
         });
         slot.replaceChildren(block(c.options[c.answer], "case"));
-        why.textContent = c.why;
+        why.textContent = glue(c.why);
         unlock();
       } }, o));
       const spaced = ["mı", "mi", "mu", "mü"].includes(c.options[c.answer]);
