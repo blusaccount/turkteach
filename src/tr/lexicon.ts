@@ -147,6 +147,18 @@ export const FOLKS: { tr: string; stem: Stem; de: string }[] = [
   { tr: "ablam", stem: { text: "ablam" }, de: "meine große Schwester" },
 ];
 
+/** Names the engine can inflect safely: Turkish spelling, one word. */
+export const usableName = (n: string) => /^[A-ZÇĞİÖŞÜ][a-zçğıöşü]{1,14}$/.test(n) && !/[qwx]/i.test(n) && /[aeıioöuü]/i.test(n);
+
+/** Put the learner's own people into the exercises instead of Ayşe and Mehmet. */
+export function setPeople(names: string[]) {
+  const use = [...new Set(names.filter(usableName))];
+  ["Ayşe", "Mehmet"].forEach((standard, i) => {
+    const n = use[i] ?? (use.includes(standard) ? "Zeynep" : standard);
+    FOLKS[2 + i] = { tr: n, stem: { text: n, proper: true }, de: n };
+  });
+}
+
 export type Gov = "acc" | "dat" | "abl";
 
 export interface Verb {

@@ -2,10 +2,10 @@
 
 import { app, countAnswer, go, save, stage } from "../app";
 import { stepOf, type StepId } from "../content/steps";
-import { answerText, shuffle, strip, type Exercise } from "../learn/exercises";
+import { answerText, shuffle, strip, traps, type Exercise } from "../learn/exercises";
 import { review, type Grade } from "../learn/fsrs";
 import { wordsOf, type CardMode, type Item } from "../learn/session";
-import { closeBlock, recordAnswer, type Card, type Mistake } from "../state";
+import { closeBlock, recordAnswer, recordRules, type Card, type Mistake } from "../state";
 import { check, diagnose, ERR_DE, normalize, type ErrId, type Verdict } from "../tr/check";
 import { textOf } from "../tr/morph";
 import { dish, steam } from "./art";
@@ -321,7 +321,13 @@ export function play(queue: Item[], opts: RoundOpts) {
       countAnswer();
       if (item.t === "ex") {
         const id = item.ex.step;
-        recordAnswer(app.S.skills, id, ok);
+        const target = "target" in item.ex && !item.drill ? item.ex.target : undefined;
+        recordAnswer(app.S.skills, id, ok, Date.now(), !!target);
+        if (target && item.ex.k !== "pick") {
+          const inPlay = traps(target);
+          if (ok) recordRules(app.S.skills, inPlay);
+          else if (o.err && inPlay.has(o.err)) recordRules(app.S.skills, inPlay, o.err);
+        }
         const s = res.steps.get(id) ?? { right: 0, n: 0 };
         res.steps.set(id, { right: s.right + (ok ? 1 : 0), n: s.n + 1 });
         const d = item.drill && app.S.profile.drills.find((x) => x.id === item.drill);
