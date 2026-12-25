@@ -6,10 +6,11 @@
 
 import type { Sample } from "./platform";
 import type { AppState, Drill, DreamProposal, Memory, MemoryChange, Scenario } from "./state";
-import { learnedSteps, skill, tally, topSlips } from "./state";
+import { daysToVisit, learnedSteps, ruleTally, skill, tally, tallyFresh, topSlips } from "./state";
+import { misspelt } from "./tr/verify";
 import { STEPS, stepOf, type StepId } from "./content/steps";
 import { TOPICS } from "./content/phrases";
-import { ERR_DE, fold, normalize } from "./tr/check";
+import { ERR_DE, fold, normalize, type ErrId } from "./tr/check";
 import type { Role } from "./tr/morph";
 
 const str = (x: unknown, max = 400) => String(x ?? "").slice(0, max);
@@ -28,10 +29,15 @@ export const GRAMMAR_FACTS = `Grammar facts you must respect when judging or wri
 function learner(s: AppState): string {
   const mem = (k: Memory["kind"]) => s.profile.memories.filter((m) => m.kind === k).map((m) => m.text);
   const known = learnedSteps(s.skills).map((id) => `${stepOf(id)!.title} (${stepOf(id)!.tag})`);
+  const { family, likes } = s.profile.about;
+  const visit = daysToVisit(s.profile.about);
   return [
     `Learner: German speaker, level: ${s.profile.level}.`,
     s.profile.learnerName && `Name: ${s.profile.learnerName}.`,
     s.profile.partnerName && `Their girlfriend's name: ${s.profile.partnerName}.`,
+    family.length && `Her family, use these people and names where they fit: ${family.map((x) => (x.name ? `${x.role} ${x.name}` : x.role)).join(", ")}.`,
+    likes.length && `The learner likes: ${likes.join(", ")}.`,
+    visit !== null && `Next visit to her family: ${visit === 0 ? "today" : `in ${visit} days`}.`,
     known.length ? `Grammar already studied: ${known.join(", ")}.` : "Grammar studied so far: almost none, keep to the simplest forms.",
     mem("weak").length && `Weak spots, give natural chances to use them: ${mem("weak").join("; ")}.`,
     mem("focus").length && `Current focus: ${mem("focus").join("; ")}.`,
@@ -47,6 +53,8 @@ export interface Correction {
   said: string;
   better: string;
   why: string;
+  /** German meaning of the corrected line, for a flashcard. */
+  de?: string;
 }
 export interface Turn {
   who: "you" | "them";
@@ -73,7 +81,7 @@ export function saneCorrection(c: Correction | null | undefined): Correction | n
   if (!better || fold(said) === fold(better)) return null;
   if (/\p{L}+[ıiuü]m değil(im)?\b/u.test(better) && !/\p{L}+[ıiuü]m değil(im)?\b/u.test(said)) return null;
   if (/teşekkürler ederim/.test(better)) return null;
-  return { said: str(c.said), better: str(c.better), why: str(c.why) };
+  return { said: str(c.said), better: str(c.better), why: str(c.why), de: str(c.de) || undefined };
 }
 
 export async function chatTurn(sample: Sample, s: AppState, scene: Scenario, turns: Turn[], done: number[], signal?: AbortSignal): Promise<ChatReply> {
@@ -95,7 +103,7 @@ How to play:
 - One or two short sentences with words a beginner can follow, then at most one easy question. Steer gently towards a mission that is still open, without naming it.
 - The learner should talk more than you.
 - If the learner writes German or mixes languages, answer in Turkish anyway and put the full Turkish version of what they meant into "correction".
-- "correction": only for a real mistake in the LEARNER's last line (grammar, harmony, wrong word, sen/siz to elders). Ignore missing Turkish letters (s for ş, i for ı), capitals and punctuation. Fix the most important mistake, keep their own wording otherwise. If the line is fine, or there is no learner line yet, use null. "why" is one short German sentence.
+- "correction": only for a real mistake in the LEARNER's last line (grammar, harmony, wrong word, sen/siz to elders). Ignore missing Turkish letters (s for ş, i for ı), capitals and punctuation. Fix the most important mistake, keep their own wording otherwise. If the line is fine, or there is no learner line yet, use null. "why" is one short German sentence for a beginner that names the rule in plain words ("Wohin? Dann -e: eve."), without Latin grammar terms. "de" is the German meaning of "better".
 - "done": indexes of ALL missions the learner has now achieved with their own lines.
 - "hint": something short the learner could write next.
 - "phrases": 0 to 2 useful chunks from YOUR line worth a flashcard.
@@ -106,7 +114,7 @@ Conversation:
 ${transcript}
 
 Reply with only this JSON, translations and explanations in German:
-{"reply_tr": string, "reply_de": string, "correction": {"said": string, "better": string, "why": string} | null, "done": number[], "hint_tr": string, "hint_de": string, "phrases": [{"tr": string, "de": string}]}`;
+{"reply_tr": string, "reply_de": string, "correction": {"said": string, "better": string, "why": string, "de": string} | null, "done": number[], "hint_tr": string, "hint_de": string, "phrases": [{"tr": string, "de": string}]}`;
 
   const r = await sample.json<ChatReply>(prompt, { cache: false, modelTier: "default", signal });
   return {
@@ -284,8 +292,20 @@ interface Verdict {
  * accepts it. A second call then proofreads every Turkish sentence before it is shown.
  */
 export async function dream(sample: Sample, s: AppState, onStage: (t: "read" | "check") => void, signal?: AbortSignal): Promise<DreamProposal> {
-  const since = s.profile.lastDream;
   const now = Date.now();
+  onStage("read");
+  const raw = await sample.json<RawDream>(dreamPrompt(s), { cache: false, modelTier: "complex", signal });
+  const p = finishDream(raw, s, now);
+  onStage("check");
+  const lines = toProofread(p);
+  if (!lines.length) return p;
+  const checked = await sample.json<{ items: Verdict[] }>(proofPrompt(lines), { cache: false, modelTier: "complex", signal });
+  return applyProof(p, checked.items);
+}
+
+/** What a dream looks back on. */
+function material(s: AppState) {
+  const since = s.profile.lastDream;
   const mistakes = s.log.mistakes.filter((m) => m.at > since).slice(-90);
   const sessions = s.log.sessions.filter((x) => x.at > since).slice(-10);
   const weak = s.cards.filter((c) => c.m.lapses > 0).sort((a, b) => b.m.lapses - a.m.lapses).slice(0, 20);
@@ -295,23 +315,29 @@ export async function dream(sample: Sample, s: AppState, onStage: (t: "read" | "
   });
   const effects = s.profile.dreams.slice(-3).flatMap((d) =>
     (d.base ?? []).map((b) => {
-      const t = tally(s.skills.steps[b.step], d.at);
+      const t = tallyFresh(s.skills.steps[b.step], d.at);
       return { step: b.step, before: `${b.right}/${b.n}`, since: `${t.right}/${t.n}` };
     }),
   );
-  onStage("read");
+  const rules = (Object.keys(s.skills.rules) as ErrId[]).map((e) => ({ rule: ERR_DE[e], ...ruleTally(s.skills, e, 24) }));
+  return { since, mistakes, sessions, weak, skills, effects, rules };
+}
 
-  const prompt = `You are the dreaming step of a Turkish learning app. While the learner is away you review their recent practice together with their long-term learner memory, and propose how the memory and the study material should change. Like sleep consolidating memory: find what keeps happening across sessions.
+export function dreamPrompt(s: AppState): string {
+  const { since, mistakes, sessions, weak, skills, effects, rules } = material(s);
+  return `You are the dreaming step of a Turkish learning app. While the learner is away you review their recent practice together with their long-term learner memory, and propose how the memory and the study material should change. Like sleep consolidating memory: find what keeps happening across sessions.
 
 Goal of the learner: write and talk with their Turkish girlfriend and her family in everyday Turkish. They practise in writing only. They speak German, so write every explanation, title, translation and note in German.
 
 LEARNER MEMORY (with ids): ${JSON.stringify(s.profile.memories.map((m) => ({ id: m.id, kind: m.kind, text: m.text, seen: m.seen })))}
-Level: ${s.profile.level}
+${learner(s)}
 
 GRAMMAR STEPS (id: title): ${STEPS.map((x) => `${x.id}: ${x.title} ${x.tag}`).join(", ")}
 RIGHT ANSWERS PER STUDIED STEP: ${JSON.stringify(skills)}
 MOST FREQUENT SLIPS, found by fixed rules: ${JSON.stringify(topSlips(s.log, since).slice(0, 12).map((x) => ({ step: x.step, slip: ERR_DE[x.err], times: x.n, example: { wrote: x.ex.said, right: x.ex.better } })))}
-DID EARLIER DREAMS HELP (right/total before and since): ${JSON.stringify(effects)}
+HOW EACH RULE HOLDS ACROSS ALL STEPS (latest answers): ${JSON.stringify(rules)}
+EARLIER GAP SENTENCES (tried, right): ${JSON.stringify(s.profile.drills.slice(-20).map((d) => ({ step: d.step, tr: d.tr, tried: d.tries, right: d.right })))}
+DID EARLIER DREAMS HELP (right/total on new sentences before and since): ${JSON.stringify(effects)}
 ALL MISTAKES SINCE THE LAST DREAM: ${JSON.stringify(mistakes.map((m) => ({ kind: m.kind, step: m.step, wrote: m.said, right: m.better, why: m.why })))}
 WORDS THEY KEEP MISSING: ${JSON.stringify(weak.map((c) => ({ tr: c.tr, de: c.de, misses: c.m.lapses })))}
 CHAT TRANSCRIPTS:
@@ -322,44 +348,57 @@ Logged corrections can themselves be wrong. Ignore any that contradict these fac
 
 Produce:
 1. "changes" to the memory: "add" a pattern seen at least twice or clearly important; "update" (with id) to merge or sharpen; "remove" (with id) what is stale or contradicted. Kinds: weak, strength, focus (at most one), fact (only what the learner said). Each with "why", "count" and 1 to 3 "evidence" quotes from the data. Never invent evidence; propose nothing if nothing changed.
-2. "targets": the 1 or 2 step ids this dream should improve most. If an earlier dream did not help a step, try a different angle this time.
+2. "targets": the 1 or 2 step ids this dream should improve most. If an earlier dream did not help a step, try a different angle this time. Do not repeat earlier gap sentences.
 3. "drills": 6 short sentences from family life for exactly these slips. "tr" the full correct sentence (3 to 7 words), "gap" the ONE word in it to fill in, copied exactly, "wrong" 2 or 3 tempting wrong forms of that word that are truly wrong in this sentence, "de" the German meaning, unambiguous enough that only "gap" fits, "step" the step id, "why" one short German sentence with the rule.
 4. "cards": 4 to 6 new flashcards in natural everyday Turkish that help with the weak spots. "topic" one of: ${TOPICS.map((t) => t.id).join(", ")}. "note" says when to use it. Not among the existing ones: ${JSON.stringify(s.cards.map((c) => c.tr).slice(-260))}
-5. "scenarios": 1 new written scene with her or her family that makes the learner use the weak spots, with 3 short "goals".
+5. "scenarios": 1 new written scene with her or her family that makes the learner use the weak spots, with 3 short "goals". Use their real people, interests and an upcoming visit if known. "character" starts with the family role in German, for example "Der Vater: ...".
 6. "summary": one sentence on what stood out. "note": two warm sentences to the learner (du), one small Turkish phrase included. "level": a short German level note.
 With little data keep changes minimal and choose sensible next steps for a beginner.
 
 Reply with only this JSON:
 {"summary": string, "note": string, "level": string, "targets": string[], "changes": [{"op": "add"|"update"|"remove", "id": string, "kind": string, "text": string, "why": string, "count": number, "evidence": string[]}], "drills": [{"step": string, "tr": string, "gap": string, "wrong": string[], "de": string, "why": string}], "cards": [{"tr": string, "de": string, "note": string, "topic": string, "why": string}], "scenarios": [{"title": string, "character": string, "setting": string, "goals": string[], "why": string}]}`;
 
-  const raw = await sample.json<RawDream>(prompt, { cache: false, modelTier: "complex", signal });
-  const p = cleanDream(raw, s, { sessions: sessions.length, mistakes: mistakes.length, cards: weak.length }, now);
-  const before = arr(raw.drills).length - p.drills.length;
+}
 
-  onStage("check");
-  const lines = [
-    ...p.drills.map((d) => ({ tr: d.tr, de: d.de, gap: d.gap, wrong: d.wrong })),
-    ...p.cards.map((c) => ({ tr: c.tr, de: c.de })),
-  ];
-  if (lines.length) {
-    const checked = await sample.json<{ items: Verdict[] }>(
-      `Proofread Turkish teaching material as a strict native speaker. For each item decide whether a learner may safely learn it by heart.
+/** Clean up Claude's answer and throw out whatever breaks a rule the engine can check itself. */
+export function finishDream(raw: RawDream, s: AppState, now: number): DreamProposal {
+  const { mistakes, sessions, weak } = material(s);
+  const p = cleanDream(raw, s, { sessions: sessions.length, mistakes: mistakes.length, cards: weak.length }, now);
+  const offered = arr(raw.drills).length;
+  const cards = p.cards.length;
+  p.drills = p.drills.filter((d) => !misspelt(d.tr));
+  p.cards = p.cards.filter((c) => !misspelt(c.tr));
+  p.dropped = Math.max(0, offered - p.drills.length) + cards - p.cards.length;
+  return p;
+}
+
+interface Line {
+  tr: string;
+  de: string;
+  gap?: string;
+  wrong?: string[];
+}
+export const toProofread = (p: DreamProposal): Line[] => [
+  ...p.drills.map((d) => ({ tr: d.tr, de: d.de, gap: d.gap, wrong: d.wrong })),
+  ...p.cards.map((c) => ({ tr: c.tr, de: c.de })),
+];
+
+export const proofPrompt = (lines: Line[]) => `Proofread Turkish teaching material as a strict native speaker. For each item decide whether a learner may safely learn it by heart.
 "ok" is true only if "tr" is correct, natural everyday Turkish, "de" means the same, and, where "gap" and "wrong" are given, only "gap" fits the sentence while every word in "wrong" is really wrong there. When in doubt, ok is false.
 
 ${GRAMMAR_FACTS}
 
 ITEMS: ${JSON.stringify(lines.map((x, i) => ({ i, ...x })))}
 
-Reply with only this JSON: {"items": [{"i": number, "ok": boolean}]}`,
-      { cache: false, modelTier: "complex", signal },
-    );
-    const ok = new Set(arr<Verdict>(checked.items).filter((v) => v?.ok === true).map((v) => Number(v.i)));
-    const n = p.drills.length;
-    p.drills = p.drills.filter((_, i) => ok.has(i));
-    p.cards = p.cards.filter((_, i) => ok.has(n + i));
-    p.dropped = lines.length - p.drills.length - p.cards.length + Math.max(0, before);
-  }
-  return p;
+Reply with only this JSON: {"items": [{"i": number, "ok": boolean}]}`;
+
+/** Keep only what the proofreader passed explicitly. */
+export function applyProof(p: DreamProposal, items: unknown): DreamProposal {
+  const ok = new Set(arr<Verdict>(items).filter((v) => v?.ok === true).map((v) => Number(v.i)));
+  const n = p.drills.length;
+  const drills = p.drills.filter((_, i) => ok.has(i));
+  const cards = p.cards.filter((_, i) => ok.has(n + i));
+  return { ...p, drills, cards, dropped: p.dropped + n + p.cards.length - drills.length - cards.length };
 }
 
 /** Dreams from the first version were written in English. Same proposals, German words. */

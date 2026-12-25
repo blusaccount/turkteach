@@ -1,4 +1,5 @@
 import "./style.css";
+import "./visuals.css";
 import { app, boot, go, load, root, type Tab } from "./app";
 import { h } from "./ui/dom";
 import { teaGlass } from "./ui/art";

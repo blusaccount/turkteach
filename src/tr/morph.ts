@@ -93,7 +93,7 @@ export class Word {
           const v = this.harmonyVowel(out);
           out += highVowel(v);
           harmony ??= { id: "harm4", from: v };
-        } else this.note("link", "Nach einem Vokal fällt der Bindevokal weg.");
+        } else this.note("link", "Endet das Wort auf einen Vokal, fällt der Vokal der Endung weg.");
       } else if (tk.length === 3) {
         if (endsInVowel) {
           buffer = tk[1];
@@ -143,7 +143,7 @@ export class Word {
     if (!to) return;
     if (c === "k" && lower(last.t.at(-2) ?? "") === "n") to = "g";
     last.t = last.t.slice(0, -1) + to;
-    this.note("soft", `Vor einem Vokal wird ${c} weich: ${to}.`);
+    this.note("soft", `Vor einem Vokal wird ${c} zu ${to}.`);
   }
 
   /** Attach fixed text without any rule (irregular pieces). */
@@ -198,7 +198,7 @@ export function noun(stem: Stem, f: NounForm): Word {
 }
 
 function pron(w: Word): Word {
-  w.rules.push({ id: "pronominal", text: "Nach „sein/ihr“ kommt vor dem Fall ein n." });
+  w.rules.push({ id: "pronominal", text: "Nach „sein/ihr“ kommt vor der nächsten Endung ein n." });
   return w.raw("buffer", "n");
 }
 

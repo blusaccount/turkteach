@@ -79,7 +79,7 @@ export const EINEN: Record<Gender, string> = { m: "einen", f: "eine", n: "ein" }
 const MEIN: Record<Gender, string> = { m: "", f: "e", n: "" };
 const MY = ["mein", "dein", "sein", "unser", "Ihr", "ihr"];
 /** mein Haus, deine Katze, unser Auto */
-export const mein = (p: Person, g: Gender) => MY[p] + MEIN[g];
+export const mein = (p: Person, g: Gender) => (p === 2 ? `sein${MEIN[g]}/ihr${MEIN[g]}` : MY[p] + MEIN[g]);
 
 export interface Place extends Stem {
   wo: string;
@@ -115,8 +115,10 @@ export interface Adj extends Stem {
   de: string;
   /** German plural where it differs: "Wir sind Studierende". */
   dePl?: string;
+  /** With "kein", for nouns: "kein/e Student/in", "keine Studierenden". */
+  not?: [one: string, more: string];
 }
-const a = (text: string, de: string, dePl?: string): Adj => ({ text, de, dePl });
+const a = (text: string, de: string, dePl?: string, not?: Adj["not"]): Adj => ({ text, de, dePl, not });
 
 /** Things a person can be. */
 export const ADJS: Adj[] = [
@@ -124,16 +126,16 @@ export const ADJS: Adj[] = [
   a("mutlu", "glücklich"),
   a("aç", "hungrig"),
   a("tok", "satt"),
-  a("hazır", "fertig"),
+  a("hazır", "bereit"),
   a("hasta", "krank"),
   a("sakin", "ruhig"),
   a("memnun", "zufrieden"),
   a("meşgul", "beschäftigt"),
   a("üzgün", "traurig"),
   a("heyecanlı", "aufgeregt"),
-  a("öğrenci", "Student/in", "Studierende"),
+  a("öğrenci", "Student/in", "Studierende", ["kein/e Student/in", "keine Studierenden"]),
   a("evli", "verheiratet"),
-  a("Alman", "Deutsche/r", "Deutsche"),
+  a("Alman", "Deutsche/r", "Deutsche", ["kein/e Deutsche/r", "keine Deutschen"]),
 ];
 
 export const FOLKS: { tr: string; stem: Stem; de: string }[] = [
@@ -146,6 +148,18 @@ export const FOLKS: { tr: string; stem: Stem; de: string }[] = [
   { tr: "dedem", stem: { text: "dedem" }, de: "mein Opa" },
   { tr: "ablam", stem: { text: "ablam" }, de: "meine große Schwester" },
 ];
+
+/** Names the engine can inflect safely: Turkish spelling, one word. */
+export const usableName = (n: string) => /^[A-ZÇĞİÖŞÜ][a-zçğıöşü]{1,14}$/.test(n) && !/[qwx]/i.test(n) && /[aeıioöuü]/i.test(n);
+
+/** Put the learner's own people into the exercises instead of Ayşe and Mehmet. */
+export function setPeople(names: string[]) {
+  const use = [...new Set(names.filter(usableName))];
+  ["Ayşe", "Mehmet"].forEach((standard, i) => {
+    const n = use[i] ?? (use.includes(standard) ? "Zeynep" : standard);
+    FOLKS[2 + i] = { tr: n, stem: { text: n, proper: true }, de: n };
+  });
+}
 
 export type Gov = "acc" | "dat" | "abl";
 
@@ -213,6 +227,9 @@ export const bin = (p: Person) => SEIN[slot(p)];
 
 const join = (...x: (string | undefined | false)[]) => x.filter(Boolean).join(" ");
 
+/** "gerade" tells -iyor from the -er of habits. Left out where German would not say it. */
+const now = (x: Verb, neg = false) => x.inf !== "anlamak" && !(neg && ["gelmek", "gitmek"].includes(x.inf)) && "gerade";
+
 /** German cue for a Turkish verb form, with its everyday object. */
 export function germanVerb(x: Verb, tense: string, p: Person, neg = false): string {
   const s = SUBJ[p];
@@ -230,7 +247,7 @@ export function germanVerb(x: Verb, tense: string, p: Person, neg = false): stri
     case "mis":
       return join(s, (x.aux === "sein" ? SEIN : HABEN)[i], "wohl", mid, x.part);
     default:
-      return join(s, x.pres[i], mid, x.tail);
+      return join(s, x.pres[i], now(x, neg), mid, x.tail);
   }
 }
 
@@ -248,10 +265,17 @@ export function germanAsk(x: Verb, tense: string, p: Person): string {
     case "ebil":
       return up(join(KOENNEN[i], s, mid, x.de));
     default:
-      return up(join(x.pres[i], s, mid, x.tail));
+      return up(join(x.pres[i], s, now(x), mid, x.tail));
   }
 }
 
-/** von + "meine große Schwester" → "meiner großen Schwester" */
+/** mit + "meine große Schwester" → "meiner großen Schwester" */
 export const dative = (de: string) =>
   de.replace(/^meine große /, "meiner großen ").replace(/^meine /, "meiner ").replace(/^mein /, "meinem ");
+
+/** "das Haus" + "meine Mutter" → "das Haus meiner Mutter", "Ayşe" → "Ayşes Haus" */
+export function owned(thing: Noun, owner: string): string {
+  if (/^meine /.test(owner)) return `${DER[thing.g]} ${thing.de} ${dative(owner)}`;
+  if (/^mein /.test(owner)) return `${DER[thing.g]} ${thing.de} ${owner.replace(/^mein /, "meines ")}s`;
+  return /[sßxzç]$/.test(owner) ? `${DER[thing.g]} ${thing.de} von ${owner}` : `${owner}s ${thing.de}`;
+}
