@@ -3,7 +3,9 @@
 
 import type { StepId } from "../content/steps";
 import { ladder, makeExercise, shuffle, type Exercise, type Kind } from "./exercises";
-import { dueCards, fill, learnedSteps, need, newCards, skill, type AppState, type Card, type Drill } from "../state";
+import type { ErrId } from "../tr/check";
+import { drillOpen, dueCards, fill, learnedSteps, need, newCards, ruleTally, skill, topicsFirst, type AppState, type Card, type Drill } from "../state";
+import { DAY } from "./fsrs";
 
 export type CardMode = "intro" | "choose" | "tiles" | "write";
 export type Item =
@@ -53,8 +55,43 @@ function weighted(ids: StepId[], w: (id: StepId) => number, r: () => number): St
   return ids[ids.length - 1];
 }
 
-const EASY: Kind[] = ["build", "pick", "mean", "order", "type"];
+const EASY: Kind[] = ["see", "build", "pick", "mean", "order", "type"];
 const HARD: Kind[] = ["type", "spot", "type", "build", "order"];
+
+const RULES: ErrId[] = ["harmony", "hard", "soft", "buffer", "person", "missing", "suffix"];
+
+/**
+ * How much each rule needs practice within a step. A slip counts less every week, and less once
+ * the rule holds again; a rule that is shaky everywhere counts even without a slip in this step.
+ */
+export function ruleNeeds(s: AppState, step: StepId, now = Date.now()): Map<ErrId, number> {
+  const out = new Map<ErrId, number>();
+  for (const e of RULES) {
+    const t = ruleTally(s.skills, e);
+    const miss = 1 - (t.right + 1) / (t.n + 2);
+    const slips = s.log.mistakes.filter((m) => m.step === step && m.err === e).reduce((n, m) => n + 0.5 ** ((now - m.at) / (7 * DAY)), 0);
+    const w = slips * miss + (t.n >= 4 ? Math.max(0, miss - 0.25) * 2 : 0);
+    if (w > 0.05) out.set(e, w);
+  }
+  return out;
+}
+
+/** The rule the next exercise should test, or nothing: some of every round stays open. */
+export function pickRule(s: AppState, step: StepId, now = Date.now(), r = Math.random): ErrId | undefined {
+  const w = ruleNeeds(s, step, now);
+  if (!w.size || r() < 0.35) return undefined;
+  let x = r() * [...w.values()].reduce((a, b) => a + b, 0);
+  for (const [e, n] of w) if ((x -= n) <= 0) return e;
+  return undefined;
+}
+
+const PRODUCE: Kind[] = ["build", "type", "pick", "type"];
+/** A short round on one rule in one step. */
+export const focusRound = (step: StepId, err: ErrId | undefined, count = 7, r = Math.random): Item[] =>
+  Array.from({ length: count }, (_, i): Item => ({
+    t: "ex",
+    ex: err === "order" ? makeExercise(step, i % 2 ? "build" : "order", r) : err === "meaning" ? makeExercise(step, (["mean", "see", "pick"] as Kind[])[i % 3], r) : makeExercise(step, PRODUCE[i % PRODUCE.length], r, err),
+  }));
 
 /** Weak and faded steps come up most; no step twice in a row if there is a choice. */
 export function grammarMix(s: AppState, count: number, now = Date.now(), r = Math.random): Item[] {
@@ -68,7 +105,9 @@ export function grammarMix(s: AppState, count: number, now = Date.now(), r = Mat
     const id = weighted(pool, (x) => need(skill(s.skills, x), now) / (1 + (used.get(x) ?? 0)), r);
     used.set(id, (used.get(id) ?? 0) + 1);
     const kinds = fill(s.skills.steps[id]) < 0.6 ? EASY : HARD;
-    out.push({ t: "ex", ex: makeExercise(id, kinds[Math.floor(r() * kinds.length)], r) });
+    const want = pickRule(s, id, now, r);
+    const from = want ? kinds.filter((k) => PRODUCE.includes(k)) : kinds;
+    out.push({ t: "ex", ex: makeExercise(id, from[Math.floor(r() * from.length)], r, want) });
     last = id;
   }
   return out;
@@ -77,10 +116,10 @@ export function grammarMix(s: AppState, count: number, now = Date.now(), r = Mat
 /** The daily round: due and new words, shaky grammar, and exercises from your dreams. */
 export function dailyRound(s: AppState, now = Date.now(), r = Math.random): Item[] {
   const due = dueCards(s.cards, now).slice(0, 5);
-  const fresh = newCards(s.cards).slice(0, due.length >= 5 ? 1 : due.length >= 3 ? 2 : 3);
+  const fresh = newCards(s.cards, undefined, topicsFirst(s.profile.about, new Date(now))).slice(0, due.length >= 5 ? 1 : due.length >= 3 ? 2 : 3);
   const learned = new Set(learnedSteps(s.skills));
   const drills = [...s.profile.drills]
-    .filter((d) => d.right < 3)
+    .filter(drillOpen)
     .sort((a, b) => a.tries - b.tries)
     .slice(0, learned.size ? 2 : 3)
     .map((d): Item => ({ t: "ex", ex: drillExercise(d, r), drill: d.id }));

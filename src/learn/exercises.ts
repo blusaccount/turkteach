@@ -7,6 +7,7 @@ import {
   type Noun, type Verb,
 } from "../tr/lexicon";
 import { distractors, type ErrId } from "../tr/check";
+import type { Picture } from "../content/visuals";
 import { SPOKEN, stepOf, STEPS, type Sentence, type StepId } from "../content/steps";
 
 /** A sentence with one gap whose filling the engine knows piece by piece. */
@@ -29,10 +30,23 @@ export type Exercise =
   | { k: "build"; step: StepId; target: Target; tiles: string[]; blocks: { t: string; role: Seg["role"] }[] }
   | { k: "pick"; step: StepId; cue: string; before: string; after: string; options: string[]; answer: number; why: string; target?: Target }
   | { k: "mean"; step: StepId; tr: string; options: string[]; answer: number; why: string }
+  | { k: "see"; step: StepId; pic: Picture; options: string[]; answer: number; why: string; de: string }
   | { k: "order"; step: StepId; cue: string; words: string[]; answer: string }
   | { k: "spot"; step: StepId; cue: string; words: string[]; bad: number; fix: string; why: string };
 
 export type Kind = Exercise["k"];
+
+/** Which slips this word invites, read off the rules that shaped it. */
+export function traps(t: Target): Set<ErrId> {
+  const out = new Set<ErrId>();
+  if (t.segs.length < 2) return out;
+  for (const x of t.rules) {
+    if (x.id === "harm2" || x.id === "harm4") out.add("harmony");
+    else if (x.id === "hard" || x.id === "soft" || x.id === "buffer") out.add(x.id);
+  }
+  if (t.segs.some((s) => s.role === "person")) out.add("person");
+  return out.add("missing").add("suffix");
+}
 
 type Rand = () => number;
 const pickOf = <T>(a: readonly T[], r: Rand): T => a[Math.floor(r() * a.length)];
@@ -288,15 +302,95 @@ function toSpot(step: StepId, s: Sentence): Exercise | null {
   return { k: "spot", step, cue: s.de, words, bad: i, fix, why };
 }
 
+const SIGNS = ["ev", "okul", "market"];
+const WHO = ["ben", "sen", "o", "biz", "siz"] as const;
+
+/**
+ * A picture and the forms it could stand for. Skipping the German sentence ties the ending
+ * straight to what it means. Null for steps without a picture that is clear on its own.
+ */
+export function makePicture(step: StepId, r: Rand = Math.random): Exercise | null {
+  const of = (pic: Picture, forms: [string, string, string][], at: number): Exercise => {
+    const options = shuffle(forms.map((f) => f[0]), r);
+    return { k: "see", step, pic, options, answer: options.indexOf(forms[at][0]), why: forms[at][2], de: forms[at][1] };
+  };
+  const tea = (states: ("di" | "iyor" | "ecek" | "ir")[], ask = states) => {
+    const all = {
+      di: [verb("içmek", { tense: "di", p: 0 }).text, "ich habe getrunken", "Leeres Glas, schon vorbei: -di."],
+      iyor: [verb("içmek", { tense: "iyor", p: 0 }).text, "ich trinke gerade", "Das Glas wird gerade leer: -iyor."],
+      ecek: [verb("içmek", { tense: "ecek", p: 0 }).text, "ich werde trinken", "Das volle Glas wartet noch: -ecek."],
+      ir: [verb("içmek", { tense: "ir", p: 0 }).text, "ich trinke immer, gern", "Jeden Tag ein Glas: -er."],
+    } as Record<string, [string, string, string]>;
+    const s = pickOf(ask, r);
+    return of({ art: "tea", state: s }, states.map((x) => all[x]), states.indexOf(s));
+  };
+  switch (step) {
+    case "where":
+    case "from": {
+      const sign = pickOf(SIGNS, r);
+      const x = PLACES.find((p) => p.text === sign)!;
+      const forms: [string, string, string][] = [
+        [noun(x, { case: "loc" }).text, x.wo, "Drinnen, ohne Weg: -de."],
+        [noun(x, { case: "dat" }).text, x.wohin, "Der Pfeil geht hinein: -e."],
+        [noun(x, { case: "abl" }).text, x.woher, "Der Pfeil kommt heraus: -den."],
+      ];
+      const at = step === "where" ? 0 : Math.floor(r() * 3);
+      return of({ art: "place", state: ["de", "e", "den"][at], sign: x.text }, forms, at);
+    }
+    case "now":
+      return null;
+    case "mine": {
+      const thing = pickOf(["ev", "araba", "kedi", "telefon"] as const, r);
+      const x = nounOf(thing);
+      const all = [0, 1, 2, 3, 4] as const;
+      const p = pickOf(all, r);
+      const near = shuffle(all.filter((q) => q !== p), r).slice(0, 3);
+      const forms = [p, ...near].map((q): [string, string, string] => [noun(x, { poss: q }).text, `${mein(q, x.g)} ${x.de}`, `Zu ${WHO[q]} gehört ${noun(x, { poss: q }).text}.`]);
+      return of({ art: "people", state: WHO[p], thing }, forms, 0);
+    }
+    case "object": {
+      const any = r() < 0.5;
+      return of({ art: "tray", state: any ? "any" : "this" }, [["çay içiyorum", "ich trinke Tee", "Irgendein Tee: keine Endung."], ["çayı içiyorum", "ich trinke den Tee", "Der Finger zeigt auf genau einen: -ı."]], any ? 0 : 1);
+    }
+    case "past":
+      return tea(["di", "iyor"]);
+    case "future":
+      return tea(["di", "iyor", "ecek"]);
+    case "polite":
+      return tea(["di", "iyor", "ecek", "ir"], ["ir", "ir", "iyor"]);
+    case "want": {
+      const states = ["want", "can", "cannot"];
+      const at = Math.floor(r() * 3);
+      return of({ art: "gate", state: states[at] }, [
+        [verb("gelmek", { tense: "iste", p: 0 }).text, "ich will kommen", "Nur ein Wunsch: -mek istiyorum."],
+        [verb("gelmek", { tense: "ebil", p: 0 }).text, "ich kann kommen", "Der Weg ist frei: -ebil."],
+        [verb("gelmek", { tense: "ebil", p: 0, neg: true }).text, "ich kann nicht kommen", "Die Schranke ist zu: -eme."],
+      ], at);
+    }
+    case "hearsay": {
+      const s = pickOf(["seen", "trace", "told"], r);
+      return of({ art: "shoes", state: s }, [["Ayşe geldi", "Ayşe ist gekommen, ich war dabei", "Selbst gesehen: -di."], ["Ayşe gelmiş", "Ayşe ist wohl gekommen", s === "trace" ? "Nur die Schuhe gesehen: -miş." : "Nur davon gehört: -miş."]], s === "seen" ? 0 : 1);
+    }
+    default:
+      return null;
+  }
+}
+
 export const makeTarget = (step: StepId, r: Rand = Math.random): Target => MAKE[step](r);
 
-/** One exercise for a step. `kind` is a wish; steps that cannot offer it fall back to typing or picking. */
-export function makeExercise(step: StepId, kind: Kind, r: Rand = Math.random): Exercise {
+/** One exercise for a step. `kind` is a wish; steps that cannot offer it fall back to typing or picking.
+ *  With `want`, words that put this rule to the test are preferred. */
+export function makeExercise(step: StepId, kind: Kind, r: Rand = Math.random, want?: ErrId): Exercise {
   const s = stepOf(step)!;
   if (kind === "order") return toOrder(step, pickOf(s.sentences, r), r);
   if (kind === "spot") {
     const x = pickOf(s.sentences.filter((q) => q.bad), r);
     if (x) return toSpot(step, x)!;
+    kind = "mean";
+  }
+  if (kind === "see") {
+    const p = makePicture(step, r);
+    if (p) return p;
     kind = "mean";
   }
   if (kind === "mean") {
@@ -307,8 +401,10 @@ export function makeExercise(step: StepId, kind: Kind, r: Rand = Math.random): E
     }
     kind = "pick";
   }
-  for (let i = 0; i < 12; i++) {
+  const tries = want ? 40 : 12;
+  for (let i = 0; i < tries; i++) {
     const t = makeTarget(step, r);
+    if (want && i < tries - 12 && !traps(t).has(want)) continue;
     if (kind === "build") {
       const b = toBuild(t, r);
       if (b) return b;
@@ -328,6 +424,7 @@ export function answerText(e: Exercise): string {
       return textOf(e.target.segs);
     case "pick":
     case "mean":
+    case "see":
       return e.options[e.answer];
     case "order":
       return e.answer;
@@ -338,8 +435,8 @@ export function answerText(e: Exercise): string {
 
 /** Easy to hard: recognise, build from blocks, then write from memory. */
 export function ladder(step: StepId, count: number, level: number, r: Rand = Math.random): Exercise[] {
-  const early: Kind[] = ["pick", "build", "mean", "build", "order", "type", "spot", "build", "type"];
-  const late: Kind[] = ["type", "build", "spot", "type", "order", "type", "mean", "type", "spot"];
+  const early: Kind[] = ["pick", "build", "see", "build", "order", "type", "spot", "mean", "type"];
+  const late: Kind[] = ["type", "build", "spot", "type", "order", "type", "see", "type", "spot"];
   const plan = level < 0.5 ? early : late;
   const out: Exercise[] = [];
   const seen = new Set<string>();

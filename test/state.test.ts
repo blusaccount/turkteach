@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PHRASES } from "../src/content/phrases";
 import { cleanDrill, cleanWord, saneCorrection } from "../src/ai";
 import { dailyRound, drillExercise } from "../src/learn/session";
-import { applyChanges, closeBlock, dreamEffect, emptyLog, emptyProfile, emptySkills, fill, nextStep, recordAnswer, skill, starterCards, tally, topSlips, week } from "../src/state";
+import { applyChanges, closeBlock, dreamEffect, emptyLog, emptyProfile, emptySkills, fill, nextStep, recordAnswer, skill, starterCards, tally, tallyFresh, topSlips, week } from "../src/state";
 import { mergeDeck, migrate, packDeck } from "../src/store";
 
 const MIN = 60_000;
@@ -79,11 +79,14 @@ describe("dreaming", () => {
   });
   it("measures whether a dream helped", () => {
     const s = emptySkills();
-    for (let i = 0; i < 10; i++) recordAnswer(s, "object", i < 4, i * MIN);
-    const rec = { at: 100 * MIN, summary: "", note: "", accepted: 3, rejected: 0, base: [{ step: "object" as const, ...tally(s.steps.object) }] };
+    for (let i = 0; i < 10; i++) recordAnswer(s, "object", i < 4, i * MIN, true);
+    const rec = { at: 100 * MIN, summary: "", note: "", accepted: 3, rejected: 0, base: [{ step: "object" as const, ...tallyFresh(s.steps.object) }] };
     expect(dreamEffect(rec, s)[0]).toMatchObject({ before: 0.4, after: null, n: 0 });
-    for (let i = 0; i < 6; i++) recordAnswer(s, "object", i > 0, (101 + i) * MIN);
-    expect(dreamEffect(rec, s)[0].after).toBeCloseTo(5 / 6);
+    // Sentences from the dream itself don't count, however often they are right.
+    for (let i = 0; i < 9; i++) recordAnswer(s, "object", true, (101 + i) * MIN);
+    expect(dreamEffect(rec, s)[0]).toMatchObject({ after: null, n: 0 });
+    for (let i = 0; i < 8; i++) recordAnswer(s, "object", i > 1, (120 + i) * MIN, true);
+    expect(dreamEffect(rec, s)[0].after).toBeCloseTo(6 / 8);
   });
   it("counts slips by rule", () => {
     const m = (err: "harmony" | "hard") => ({ at: Date.now(), kind: "grammar" as const, step: "now" as const, err });

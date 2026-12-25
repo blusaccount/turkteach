@@ -2,6 +2,7 @@
 // is needed at a family table and how hard it is for German speakers.
 
 import type { Role } from "../tr/morph";
+import type { VisualId } from "./visuals";
 
 export type StepId =
   | "plural" | "be" | "not" | "where"
@@ -17,6 +18,7 @@ export type LessonCard =
   | { t: "quiz"; head: string; word: string; options: string[]; answer: number; why: string }
   | { t: "rule"; head: string; visual: "two" | "four" | "hard" | "soft" | "buffer" | "trio" | "persons" | "none"; text: string; rows?: [Blocks, string][] }
   | { t: "trap"; head: string; wrong: string; right: Blocks; text: string }
+  | { t: "see"; vis: VisualId }
   | { t: "tip"; text: string; tr: string; de: string };
 
 export interface Sentence {
@@ -48,8 +50,7 @@ export interface Step {
   meanings?: Meaning[];
 }
 
-export const COURSES = ["Kahvaltı", "Meze", "Ana yemek", "Tatlı"];
-export const COURSES_DE = ["Frühstück", "Vorspeisen", "Hauptgang", "Nachtisch"];
+export const COURSES = ["Frühstück", "Vorspeisen", "Hauptgang", "Nachtisch"];
 
 export const STEPS: Step[] = [
   {
@@ -57,7 +58,7 @@ export const STEPS: Step[] = [
     can: "von mehreren Dingen und Menschen sprechen",
     cards: [
       { t: "look", head: "Ein Baustein macht mehrere", rows: [["ev|ler:plural", "Häuser"], ["kedi|ler:plural", "Katzen"], ["çocuk|lar:plural", "Kinder"], ["araba|lar:plural", "Autos"]] },
-      { t: "quiz", head: "Was passt?", word: "göz", options: ["ler", "lar"], answer: 0, why: "ö ist ein heller Vokal, also -ler: gözler." },
+      { t: "see", vis: "sky" },
       { t: "rule", head: "Der letzte Vokal entscheidet", visual: "two", text: "Hell bleibt hell, dunkel bleibt dunkel. Diese Regel steckt in fast jeder Endung." },
       { t: "trap", head: "Nach Zahlen: Einzahl", wrong: "üç evler", right: "üç ev", text: "Die Zahl sagt schon, dass es mehrere sind." },
       { t: "tip", text: "Für die ganze Runde:", tr: "İyi akşamlar!", de: "Guten Abend!" },
@@ -76,9 +77,9 @@ export const STEPS: Step[] = [
     can: "sagen, wie es dir und anderen geht",
     cards: [
       { t: "look", head: "„Ich bin“ hängt hinten dran", rows: [["yorgun|um:person", "ich bin müde"], ["hazır|ım:person", "ich bin fertig"], ["üzgün|üm:person", "ich bin traurig"], ["iyi|y:buffer|im:person", "mir geht es gut"]] },
-      { t: "quiz", head: "Ich bin glücklich", word: "mutlu", options: ["yum", "yim", "yım", "yüm"], answer: 0, why: "Letzter Vokal u, also u: mutluyum." },
+      { t: "see", vis: "mouth" },
       { t: "rule", head: "Vier Vokale", visual: "four", text: "Manche Endungen richten sich noch genauer nach dem letzten Vokal." },
-      { t: "rule", head: "Wer ist gemeint?", visual: "none", text: "Bei „er/sie“ kommt nichts dran.", rows: [["yorgun|um:person", "ich"], ["yorgun|sun:person", "du"], ["yorgun", "er/sie"], ["yorgun|uz:person", "wir"], ["yorgun|sunuz:person", "Sie"]] },
+      { t: "see", vis: "peopleBe" },
       { t: "tip", text: "Eltern und Ältere fragst du mit -sınız:", tr: "Nasılsınız?", de: "Wie geht es Ihnen?" },
     ],
     sentences: [
@@ -94,7 +95,7 @@ export const STEPS: Step[] = [
     id: "not", course: 0, dish: "Zeytin", title: "Nicht und fragen", tag: "değil · mi", role: "ask",
     can: "verneinen und Ja/Nein-Fragen stellen",
     cards: [
-      { t: "look", head: "değil heißt nicht", rows: [["aç değil|im:person", "ich bin nicht hungrig"], ["yorgun değil|sin:person", "du bist nicht müde"], ["hazır değil|iz:person", "wir sind nicht fertig"]] },
+      { t: "see", vis: "train" },
       { t: "trap", head: "Die Person steht nur einmal", wrong: "açım değilim", right: "aç değil|im:person", text: "Sie wandert vom Adjektiv ans değil." },
       { t: "look", head: "mı macht die Frage", rows: [["hazır mı:ask|sın:person", "bist du fertig?"], ["yorgun mu:ask|sun:person", "bist du müde?"], ["iyi mi:ask|siniz:person", "geht es Ihnen gut?"]] },
       { t: "quiz", head: "Ist der Tee heiß?", word: "Çay sıcak", options: ["mı", "mi", "mu", "mü"], answer: 0, why: "Letzter Vokal a, also mı. Es steht immer als eigenes Wort." },
@@ -113,8 +114,9 @@ export const STEPS: Step[] = [
     id: "where", course: 0, dish: "Menemen", title: "Wo?", tag: "-de", role: "case",
     can: "sagen, wo jemand ist und was es gibt",
     cards: [
+      { t: "see", vis: "placeWhere" },
       { t: "look", head: "Wo? Dann -de oder -da", rows: [["ev|de:case", "zu Hause"], ["okul|da:case", "in der Schule"], ["park|ta:case", "im Park"], ["mutfak|ta:case", "in der Küche"]] },
-      { t: "quiz", head: "Im Supermarkt", word: "market", options: ["te", "de", "ta", "da"], answer: 0, why: "t ist hart, also t. e ist hell, also e: markette." },
+      { t: "see", vis: "shell" },
       { t: "rule", head: "Hart trifft hart", visual: "hard", text: "Nach diesen Buchstaben wird d zu t. Merkhilfe: Fıstıkçı Şahap, der Pistazienhändler." },
       { t: "look", head: "var: es gibt, yok: es gibt nicht", rows: [["Ev|de:case süt var", "Zu Hause gibt es Milch"], ["Ev|de:case süt yok", "Zu Hause gibt es keine Milch"], ["Vaktim var", "Ich habe Zeit"]] },
       { t: "tip", text: "Die häufigste Nachricht der Welt:", tr: "Neredesin? – Evdeyim.", de: "Wo bist du? – Zu Hause." },
@@ -132,10 +134,11 @@ export const STEPS: Step[] = [
     id: "from", course: 1, dish: "Çorba", title: "Wohin und woher?", tag: "-e · -den", role: "case",
     can: "sagen, wohin du gehst und woher du kommst",
     cards: [
-      { t: "rule", head: "Hin, dort, weg", visual: "trio", text: "Deutsch braucht drei Wörter, Türkisch drei Endungen." },
+      { t: "see", vis: "place" },
+      { t: "see", vis: "bridge" },
       { t: "look", head: "Nach Vokal hilft ein y", rows: [["okul|a:case", "in die Schule"], ["ev|e:case", "nach Hause"], ["bahçe|y:buffer|e:case", "in den Garten"], ["okul|dan:case", "aus der Schule"]] },
       { t: "quiz", head: "Ich komme von der Arbeit", word: "iş", options: ["ten", "den", "tan", "te"], answer: 0, why: "Woher? Also -den, nach hartem ş mit t: işten." },
-      { t: "rule", head: "Weiche Enden", visual: "soft", text: "Vor einem Vokal werden p, ç, t und k oft weich." },
+      { t: "see", vis: "melt" },
       { t: "tip", text: "helfen braucht wie im Deutschen das Wem:", tr: "Anneme yardım ediyorum.", de: "Ich helfe meiner Mutter." },
     ],
     sentences: [
@@ -158,6 +161,7 @@ export const STEPS: Step[] = [
     id: "now", course: 1, dish: "Dolma", title: "Gerade jetzt", tag: "-iyor", role: "tense",
     can: "erzählen, was gerade passiert",
     cards: [
+      { t: "see", vis: "teaNow" },
       { t: "look", head: "yor bleibt immer gleich", rows: [["gel|iyor:tense|um:person", "ich komme"], ["yaz|ıyor:tense|um:person", "ich schreibe"], ["oku|yor:tense|um:person", "ich lese"], ["gör|üyor:tense|um:person", "ich sehe"]] },
       { t: "quiz", head: "Ich trinke", word: "iç", options: ["iyorum", "ıyorum", "uyorum", "üyorum"], answer: 0, why: "Letzter Vokal i: içiyorum." },
       { t: "rule", head: "a und e werden schmal", visual: "none", text: "Endet das Verb auf a oder e, wird der Vokal vor yor zu ı, i, u oder ü.", rows: [["anla", "verstehen"], ["anl|ıyor:tense|um:person", "ich verstehe"], ["bekle", "warten"], ["bekl|iyor:tense|um:person", "ich warte"]] },
@@ -179,7 +183,7 @@ export const STEPS: Step[] = [
     cards: [
       { t: "look", head: "„mein“ steckt in der Endung", rows: [["ev|im:poss", "mein Haus"], ["anne|m:poss", "meine Mutter"], ["telefon|um:poss", "mein Handy"], ["göz|üm:poss", "mein Auge"]] },
       { t: "quiz", head: "Mein Auto", word: "araba", options: ["m", "ım", "im", "yım"], answer: 0, why: "Nach einem Vokal reicht das m: arabam." },
-      { t: "rule", head: "Wem gehört es?", visual: "none", text: "Jede Person hat ihren Baustein.", rows: [["ev|im:poss", "mein"], ["ev|in:poss", "dein"], ["ev|i:poss", "sein/ihr"], ["ev|imiz:poss", "unser"], ["ev|iniz:poss", "Ihr"]] },
+      { t: "see", vis: "peopleMine" },
       { t: "trap", head: "k wird zu ğ", wrong: "çocukum", right: "çocuğ|um:poss", text: "Vor einem Vokal wird das Ende weich: çocuğum, kitabım." },
       { t: "tip", text: "Kommt immer gut an:", tr: "Anneniz nasıl?", de: "Wie geht es Ihrer Mutter?" },
     ],
@@ -196,8 +200,9 @@ export const STEPS: Step[] = [
     id: "object", course: 1, dish: "Börek", title: "Den, die, das", tag: "-i", role: "case",
     can: "genau sagen, wen oder was du meinst",
     cards: [
+      { t: "see", vis: "tray" },
       { t: "look", head: "Ein Buch oder das Buch?", rows: [["kitap okuyorum", "ich lese ein Buch"], ["kitab|ı:case okuyorum", "ich lese das Buch"], ["çay içiyorum", "ich trinke Tee"], ["çay|ı:case içiyorum", "ich trinke den Tee"]] },
-      { t: "quiz", head: "Ich nehme den Teller", word: "tabağ", options: ["ı", "i", "u", "ü"], answer: 0, why: "Letzter Vokal a, also ı: tabağı." },
+      { t: "see", vis: "mouthObject" },
       { t: "rule", head: "Bestimmt? Dann -i", visual: "four", text: "„den, die, das“ als Objekt bekommt die Endung. „ein“ oder gar kein Artikel bleibt nackt." },
       { t: "trap", head: "Namen und „mein“ sind immer bestimmt", wrong: "annem seviyorum", right: "annem|i:case seviyorum", text: "Hier vergessen Lernende die Endung am häufigsten." },
       { t: "tip", text: "Du kennst sie schon längst:", tr: "Seni seviyorum.", de: "Ich liebe dich. (sen + i)" },
@@ -220,8 +225,8 @@ export const STEPS: Step[] = [
     id: "of", course: 2, dish: "Köfte", title: "Ayşes Haus", tag: "-nin … -i", role: "case",
     can: "sagen, was wem gehört",
     cards: [
+      { t: "see", vis: "ropes" },
       { t: "look", head: "Beide bekommen einen Baustein", rows: [["Ayşe|'nin:case ev|i:poss", "Ayşes Haus"], ["annem|in:case telefon|u:poss", "das Handy meiner Mutter"], ["komşu|nun:case kedi|si:poss", "die Katze des Nachbarn"]] },
-      { t: "rule", head: "Sie greifen ineinander", visual: "none", text: "Wer besitzt: -(n)in. Was gehört: -(s)i. Fehlt einer, klappert der Satz.", rows: [["Mehmet|'in:case", "Mehmets"], ["araba|sı:poss", "sein Auto"]] },
       { t: "trap", head: "Der zweite Baustein fehlt gern", wrong: "Ayşe'nin ev", right: "Ayşe|'nin:case ev|i:poss", text: "Im Deutschen reicht einer, im Türkischen braucht es beide." },
       { t: "quiz", head: "Das Auto meines Vaters", word: "babamın araba", options: ["sı", "ı", "yı", "nın"], answer: 0, why: "Nach einem Vokal mit s: arabası." },
       { t: "tip", text: "Feste Paare haben nur den zweiten:", tr: "akşam yemeği, çay bardağı", de: "Abendessen, Teeglas" },
@@ -239,9 +244,10 @@ export const STEPS: Step[] = [
     id: "past", course: 2, dish: "Pilav", title: "Gestern", tag: "-di", role: "tense",
     can: "erzählen, was du erlebt hast",
     cards: [
+      { t: "see", vis: "teaPast" },
       { t: "look", head: "Fertig? Dann -di", rows: [["gel|di:tense|m:person", "ich bin gekommen"], ["yap|tı:tense|m:person", "ich habe gemacht"], ["oku|du:tense|m:person", "ich habe gelesen"], ["gör|dü:tense|m:person", "ich habe gesehen"]] },
       { t: "quiz", head: "Ich habe getrunken", word: "iç", options: ["tim", "dim", "tım", "dım"], answer: 0, why: "ç ist hart, also t. i bleibt i: içtim." },
-      { t: "rule", head: "Kurze Personen", visual: "none", text: "Hier ist wir ein k, nicht -iz.", rows: [["gel|di:tense|m:person", "ich"], ["gel|di:tense|n:person", "du"], ["gel|di:tense", "er/sie"], ["gel|di:tense|k:person", "wir"], ["gel|di:tense|niz:person", "Sie"]] },
+      { t: "see", vis: "peoplePast" },
       { t: "look", head: "Nicht: -me oder -ma davor", rows: [["gel|me:neg|di:tense|m:person", "ich bin nicht gekommen"], ["anla|ma:neg|dı:tense|m:person", "ich habe nicht verstanden"]] },
       { t: "tip", text: "Für manches nimmt man -di, wo Deutsch „ich bin“ sagt:", tr: "Doydum. Acıktım. Anladım.", de: "Ich bin satt. Ich habe Hunger. Verstanden." },
     ],
@@ -258,6 +264,7 @@ export const STEPS: Step[] = [
     id: "want", course: 2, dish: "Balık", title: "Wollen und können", tag: "-ebil", role: "mood",
     can: "sagen, was du willst und kannst, und höflich fragen",
     cards: [
+      { t: "see", vis: "gate" },
       { t: "look", head: "Wollen: Grundform + istiyorum", rows: [["gel|mek:mood isti|yor:tense|um:person", "ich will kommen"], ["konuş|mak:mood isti|yor:tense|um:person", "ich will sprechen"]] },
       { t: "look", head: "Können: -ebil dazwischen", rows: [["gel|ebil:mood|ir:tense|im:person", "ich kann kommen"], ["yap|abil:mood|ir:tense|im:person", "ich kann machen"], ["oku|y:buffer|abil:mood|ir:tense|im:person", "ich kann lesen"]] },
       { t: "trap", head: "Nicht können ist kürzer", wrong: "gelebilmem", right: "gel|e:mood|me:neg|m:person", text: "gelemem, yapamam: Das bil fällt einfach weg." },
@@ -277,6 +284,7 @@ export const STEPS: Step[] = [
     id: "future", course: 2, dish: "Kebap", title: "Morgen", tag: "-ecek", role: "tense",
     can: "Pläne machen",
     cards: [
+      { t: "see", vis: "teaFuture" },
       { t: "look", head: "Zukunft: -ecek oder -acak", rows: [["gel|ecek:tense", "er/sie wird kommen"], ["yap|acak:tense", "er/sie wird machen"], ["oku|y:buffer|acak:tense", "er/sie wird lesen"]] },
       { t: "trap", head: "Bei ich und wir: k wird ğ", wrong: "gelecekim", right: "gel|eceğ:tense|im:person", text: "geleceğim, geleceğiz. Bei dir bleibt das k: geleceksin." },
       { t: "quiz", head: "Wir werden machen", word: "yap", options: ["acağız", "acakız", "eceğiz", "acağım"], answer: 0, why: "Nach a kommt a, und k wird zu ğ." },
@@ -296,6 +304,7 @@ export const STEPS: Step[] = [
     id: "polite", course: 3, dish: "Baklava", title: "Immer und höflich", tag: "-ir", role: "tense",
     can: "Gewohnheiten nennen und höflich bitten",
     cards: [
+      { t: "see", vis: "teaAlways" },
       { t: "look", head: "Was man so tut", rows: [["iç|er:tense|im:person", "ich trinke (gern, immer)"], ["çalış|ır:tense|ım:person", "ich arbeite (immer)"], ["oku|r:tense|um:person", "ich lese (gern)"]] },
       { t: "rule", head: "Kurz: -er, lang: -ir", visual: "none", text: "Eine Silbe bekommt -ar/-er, mehrere -ır/-ir. Ausnahmen, die du oft hörst: alır, bilir, bulur, durur, gelir, görür, kalır, olur, verir.", rows: [["yap|ar:tense", "eine Silbe"], ["konuş|ur:tense", "zwei Silben"], ["gel|ir:tense", "Ausnahme"]] },
       { t: "look", head: "Als Frage: eine höfliche Bitte", rows: [["Çay iç|er:tense mi:ask|siniz:person?", "Möchten Sie Tee?"], ["Ver|ir:tense mi:ask|sin:person?", "Gibst du mir das?"]] },
@@ -315,6 +324,7 @@ export const STEPS: Step[] = [
     id: "lets", course: 3, dish: "Karpuz", title: "Los, lass uns!", tag: "-elim", role: "mood",
     can: "etwas vorschlagen, anbieten und bitten",
     cards: [
+      { t: "see", vis: "peopleLets" },
       { t: "look", head: "Lass uns: -elim", rows: [["gid|elim:mood", "lass uns gehen"], ["yap|alım:mood", "lass uns machen"], ["başla|y:buffer|alım:mood", "lass uns anfangen"]] },
       { t: "look", head: "Ich mach das: -eyim", rows: [["yardım ed|eyim:mood", "ich helfe mal"], ["Yap|ayım:mood mı:ask?", "soll ich das machen?"]] },
       { t: "rule", head: "Bitten und auffordern", visual: "none", text: "Der nackte Stamm ist das Du. Mit -in wird es höflich.", rows: [["gel", "komm"], ["gel|in:person", "kommen Sie"], ["gel|me:neg", "komm nicht"], ["bekle|y:buffer|in:person", "warten Sie"]] },
@@ -334,6 +344,7 @@ export const STEPS: Step[] = [
     id: "hearsay", course: 3, dish: "Künefe", title: "Offenbar, angeblich", tag: "-miş", role: "tense",
     can: "Gehörtes weitererzählen und Essen loben",
     cards: [
+      { t: "see", vis: "shoes" },
       { t: "look", head: "Selbst erlebt oder gehört?", rows: [["gel|di:tense", "er ist gekommen (ich weiß es)"], ["gel|miş:tense", "er ist wohl gekommen (gehört)"], ["ol|muş:tense", "es ist (wohl) geworden"]] },
       { t: "quiz", head: "Es hat wohl geschneit", word: "Kar yağ", options: ["mış", "miş", "muş", "müş"], answer: 0, why: "Letzter Vokal a, also ı: yağmış." },
       { t: "rule", head: "Vier Vokale", visual: "four", text: "Mit -miş sagst du: Das habe ich gehört, oder ich sehe nur das Ergebnis." },
@@ -358,6 +369,7 @@ export const STEPS: Step[] = [
     id: "talk", course: 3, dish: "Türk kahvesi", title: "Wie man wirklich redet", tag: "napıyosun", role: "stem",
     can: "Nachrichten verstehen, wie Türken sie schreiben",
     cards: [
+      { t: "see", vis: "spoken" },
       { t: "look", head: "Gesprochen fällt viel weg", rows: [["napıyosun?", "ne yapıyorsun?"], ["geliyom", "geliyorum"], ["gidicem", "gideceğim"], ["bi dakka", "bir dakika"]] },
       { t: "look", head: "Kleine Wörter, große Wirkung", rows: [["yani", "also, das heißt"], ["işte", "eben, halt"], ["valla", "echt, ehrlich"], ["aynen", "genau"], ["hadi", "los, komm"]] },
       { t: "quiz", head: "Was heißt „gelicem“?", word: "", options: ["geleceğim", "geliyorum", "geldim", "gelirim"], answer: 0, why: "-icem ist das gesprochene -eceğim." },

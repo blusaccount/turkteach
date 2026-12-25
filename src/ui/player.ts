@@ -2,10 +2,10 @@
 
 import { app, countAnswer, go, save, stage } from "../app";
 import { stepOf, type StepId } from "../content/steps";
-import { answerText, shuffle, strip, type Exercise } from "../learn/exercises";
+import { answerText, shuffle, strip, traps, type Exercise } from "../learn/exercises";
 import { review, type Grade } from "../learn/fsrs";
 import { wordsOf, type CardMode, type Item } from "../learn/session";
-import { closeBlock, recordAnswer, type Card, type Mistake } from "../state";
+import { closeBlock, recordAnswer, recordRules, type Card, type Mistake } from "../state";
 import { check, diagnose, ERR_DE, normalize, type ErrId, type Verdict } from "../tr/check";
 import { textOf } from "../tr/morph";
 import { dish, steam } from "./art";
@@ -14,6 +14,8 @@ import { block, segBlocks } from "./blocks";
 import { h, icon, iconBtn, type Child } from "./dom";
 import { endScreen } from "./end";
 import { cheat } from "./rules";
+import { picture } from "./scenes";
+import { whyPicture } from "./scenes/why";
 
 export interface RoundResult {
   right: number;
@@ -39,7 +41,7 @@ interface Outcome {
   about: string;
 }
 
-const PRAISE = ["Aferin!", "Süper!", "Harika!", "Çok iyi!", "Bravo!", "Helal olsun!", "İşte bu!", "Mükemmel!"];
+const PRAISE = ["Super!", "Genau!", "Richtig!", "Sehr gut!", "Bravo!", "Stark!", "Sitzt!", "Perfekt!"];
 const LETTERS = ["ç", "ğ", "ı", "ö", "ş", "ü"];
 const pick = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
@@ -78,7 +80,7 @@ const lay = (box: HTMLElement, top: Child[], bottom: Child[]) => box.append(h("s
 type Draw = (box: HTMLElement, ready: (check: () => Outcome | null) => void, done: (o: Outcome) => void) => void;
 
 const TASK: Record<Exercise["k"], string> = {
-  type: "Schreib die richtige Form", build: "Bau das Wort", pick: "Was passt?", mean: "Was heißt das?", order: "Bring den Satz in Ordnung", spot: "Tipp auf das falsche Wort",
+  type: "Schreib die richtige Form", build: "Bau das Wort", pick: "Was passt?", mean: "Was heißt das?", see: "Was zeigt das Bild?", order: "Bring den Satz in Ordnung", spot: "Tipp auf das falsche Wort",
 };
 
 function optionList(options: string[], answer: number, tr: boolean, onPick: (i: number) => void) {
@@ -185,6 +187,12 @@ function drawExercise(e: Exercise): Draw {
       case "mean": {
         lay(box, [task, h("p", { class: "big", lang: "tr" }, e.tr)], [optionList(e.options, e.answer, false, (i) =>
           done({ verdict: i === e.answer ? "right" : "wrong", given: e.options[i], err: i === e.answer ? undefined : "meaning", why: e.why, answer: e.options[e.answer], about: `${e.tr} = ${e.options[e.answer]}` }))]);
+        return;
+      }
+      case "see": {
+        lay(box, [task, picture(e.pic)], [optionList(e.options, e.answer, true, (i) =>
+          done({ verdict: i === e.answer ? "right" : "wrong", given: e.options[i], err: i === e.answer ? undefined : "meaning", why: e.why, answer: h("span", { lang: "tr" }, e.options[e.answer], h("small", { lang: "de" }, e.de)), about: `${e.options[e.answer]} = ${e.de}` }))]);
+        box.firstElementChild!.classList.add("pic");
         return;
       }
       case "order": {
@@ -313,7 +321,13 @@ export function play(queue: Item[], opts: RoundOpts) {
       countAnswer();
       if (item.t === "ex") {
         const id = item.ex.step;
-        recordAnswer(app.S.skills, id, ok);
+        const target = "target" in item.ex && !item.drill ? item.ex.target : undefined;
+        recordAnswer(app.S.skills, id, ok, Date.now(), !!target);
+        if (target && item.ex.k !== "pick") {
+          const inPlay = traps(target);
+          if (ok) recordRules(app.S.skills, inPlay);
+          else if (o.err && inPlay.has(o.err)) recordRules(app.S.skills, inPlay, o.err);
+        }
         const s = res.steps.get(id) ?? { right: 0, n: 0 };
         res.steps.set(id, { right: s.right + (ok ? 1 : 0), n: s.n + 1 });
         const d = item.drill && app.S.profile.drills.find((x) => x.id === item.drill);
@@ -349,7 +363,7 @@ export function play(queue: Item[], opts: RoundOpts) {
     const go2 = h("button", { class: "btn wide", type: "button", onclick: next }, "Weiter");
     foot.className = `foot fb ${o.verdict}`;
     foot.replaceChildren(
-      h("div", { class: "fb-text", role: "status" }, h("strong", { lang: o.verdict === "right" ? "tr" : null }, head), (o.verdict !== "right" || (item.t === "ex" && item.ex.k !== "order")) && h("div", { class: "fb-answer" }, o.answer), o.why && h("p", {}, o.why)),
+      h("div", { class: "fb-text", role: "status" }, h("strong", { lang: o.verdict === "right" ? "tr" : null }, head), (o.verdict !== "right" || (item.t === "ex" && item.ex.k !== "order")) && h("div", { class: "fb-answer" }, o.answer), o.why && h("p", {}, o.why), !ok && item.t === "ex" && whyPicture(item.ex, o.given, o.err)),
       h("div", { class: "row" }, askBtn(() => o.about), go2),
     );
     // A focused button that was just disabled swallows key presses, so move the focus on.
@@ -405,7 +419,7 @@ export function play(queue: Item[], opts: RoundOpts) {
     const draw = item.t === "ex" ? drawExercise(item.ex) : drawCard(item.card, item.mode);
     box.addEventListener("enter", run);
     draw(box, (c) => (checker = c), finish);
-    if (step) box.firstElementChild!.append(h("div", { class: "corner" }, streak >= 3 && steam(), dish(step.id)));
+    if (step && !(item.t === "ex" && item.ex.k === "see")) box.firstElementChild!.append(h("div", { class: "corner" }, streak >= 3 && steam(), dish(step.id)));
     if (checker) foot.append(hint, h("button", { class: "btn wide", type: "button", onclick: run }, "Prüfen"));
     setKey((e) => {
       if (document.querySelector("dialog[open]")) return;
