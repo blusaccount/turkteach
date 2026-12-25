@@ -126,7 +126,7 @@ function effect(r: DreamRecord): Child {
     const s = stepOf(e.step)!;
     return h("div", { class: "effect" }, h("span", {}, s.title),
       e.after === null
-        ? h("small", { class: "muted" }, `Wird an neuen Sätzen gemessen, ${e.n} von ${MEASURED}`)
+        ? h("small", { class: "muted" }, `Die App prüft es an neuen Sätzen: ${e.n} von ${MEASURED}`)
         : h("div", { class: "ba" }, e.before !== null && h("i", { class: "b", style: `width:${e.before * 100}%` }), h("i", { class: "a", style: `width:${e.after * 100}%` }), h("small", {}, e.before === null ? `jetzt ${pct(e.after)}` : `${pct(e.before)} → ${pct(e.after)}`)));
   }));
 }
@@ -159,8 +159,8 @@ function view(): HTMLElement {
     : f.pending
       ? [h("b", {}, f.pending.summary || "Ich habe geträumt."), h("small", {}, `Aus ${many(f.pending.reviewed.sessions, "Gespräch", "Gesprächen")} und ${many(f.pending.reviewed.mistakes, "Fehler", "Fehlern")}`)]
       : m
-        ? [h("b", {}, full >= 1 ? "Genug erlebt zum Träumen" : "Der Mond füllt sich"), h("small", {}, "Aus deinen Runden, Fehlern und Gesprächen")]
-        : [h("b", {}, "Erst üben, dann träumen"), h("small", {}, "Nach ein paar Runden schaut Claude auf das große Ganze.")];
+        ? [h("b", {}, full >= 1 ? "Genug erlebt zum Träumen" : "Der Mond füllt sich"), h("small", {}, "Beim Träumen sucht Claude in deinen Runden und Gesprächen, was noch wackelt.")]
+        : [h("b", {}, "Erst üben, dann träumen"), h("small", {}, "Nach ein paar Runden sucht Claude, was dir schwerfällt, und schlägt passende Übungen vor.")];
 
   return h("div", { class: "dreams" },
     h("section", { class: "band night" }, h("header", { class: "top" }, h("h1", {}, "Träume")), moon, h("div", { class: "moontext" }, ...status),

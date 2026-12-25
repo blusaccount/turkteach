@@ -1,11 +1,11 @@
-// "Lern mich kennen": the few things worth telling the app, mostly by tapping.
+// "Erzähl mir von euch": the few things worth telling the app, mostly by tapping.
 
 import { app, go, meetPeople, save, sheet, toast } from "../app";
 import { h } from "./dom";
 
 const FAMILY: [string, string][] = [
   ["Mutter", "anne"], ["Vater", "baba"], ["Schwester", "kız kardeş"], ["Bruder", "erkek kardeş"],
-  ["Oma", "anneanne"], ["Opa", "dede"], ["Tante", "teyze"], ["Onkel", "amca"],
+  ["Oma", "anneanne, babaanne"], ["Opa", "dede"], ["Tante", "teyze, hala"], ["Onkel", "amca, dayı"],
 ];
 const LIKES = ["Kochen", "Fußball", "Musik", "Reisen", "Filme", "Sport", "Spiele", "Tiere", "Technik", "Natur"];
 
