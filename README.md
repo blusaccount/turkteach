@@ -1,6 +1,6 @@
 # Öğretmen
 
-An app for learning the everyday Turkish you need with a Turkish partner's family. The interface is German, all practice is written, and grammar is the backbone.
+An app for learning the everyday Turkish you need with a Turkish partner's family. The whole interface is German and Turkish appears only as learning content, all practice is written, and grammar is the backbone.
 
 It runs as a **claude.ai artifact**, so the Claude features use your normal Claude subscription. There's no API key and no server.
 
@@ -12,7 +12,7 @@ It runs as a **claude.ai artifact**, so the Claude features use your normal Clau
 
 | Tab | What it does |
 | --- | --- |
-| **Sofra** | A table with 16 dishes. Each dish is one grammar step, from the plural (simit) to the way people really text (Türk kahvesi). A plate fills as your answers get more accurate and goes cold when it's time to come back. *Hadi!* starts a mixed round of about ten minutes, *Wackelt* practises the rule you break most, and *Sprint* is 60 seconds of vowel harmony. |
+| **Lernen** | A table with 16 dishes in four courses; swipe or tap to change the course. Each dish is one grammar step, from the plural (simit) to the way people really text (Türk kahvesi). A plate fills as your answers get more accurate and goes cold when it's time to come back. *Los!* starts a mixed round of about ten minutes, *Wackelt* practises the rule you break most, and *Sprint* is 60 seconds of vowel harmony, *Satz-Röntgen* opens from here too. |
 | **Wörter** | 223 cards in topics, plus your own. New cards are shown first, then recalled by typing. Scheduling is FSRS-6. |
 | **Familie** | Written role-play with Claude as a member of the family, with three missions per scene. Corrections can be challenged ("Stimmt das?"), which asks for a second opinion. *Satz-Röntgen* takes a message you received and splits every word into its building blocks. |
 | **Träume** | What the app has noticed about you, what it suggests, and whether earlier suggestions helped. |
@@ -60,5 +60,5 @@ To publish a new version, build and publish `dist/artifact.html` to the same art
 - `src/state.ts` what is remembered, and applying or measuring dreams
 - `src/store.ts` loading, saving and carrying over the first version's data
 - `src/ai.ts` everything that asks Claude, and the checks on what comes back
-- `src/ui/` the screens; `src/app.ts` holds them together
+- `src/ui/` the screens, with `art` (dishes) and `people` (family portraits); `src/app.ts` holds them together
 - `scripts/build-artifact.mjs` inlines the build into one page

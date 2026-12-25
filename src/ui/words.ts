@@ -69,14 +69,17 @@ function view(): HTMLElement {
   const seen = cards.filter((c) => c.m.reps).length;
   const extra = [...new Set(cards.map((c) => c.topic))].filter((t) => !TOPICS.some((x) => x.id === t));
 
-  const tile = (id: string, ic: string): Child => {
+  const tile = (id: string, ic: string, i: number): Child => {
     const mine = cards.filter((c) => c.topic === id);
     const k = mine.filter((c) => c.m.reps).length;
-    return h("button", { type: "button", class: "topic", onclick: () => topicSheet(id) }, icon(ic, 26), h("b", {}, id), h("span", { class: "mini" }, h("i", { style: `width:${mine.length ? (k / mine.length) * 100 : 0}%` })), h("small", {}, `${k} / ${mine.length}`));
+    return h("button", { type: "button", class: "topic", "data-course": String(i % 4), onclick: () => topicSheet(id) },
+      h("span", { class: "ring", style: `--f:${mine.length ? k / mine.length : 0}` }, h("span", {}, icon(ic, 24))), h("small", {}, `${k}/${mine.length}`), h("b", {}, id));
   };
+  const top = dueCards(cards)[0] ?? newCards(cards)[0];
+  const part = (n: number) => `width:${(n / cards.length) * 100}%`;
 
   const results = h("ul", { class: "cardlist" });
-  const grid = h("div", { class: "topics" }, TOPICS.map((t) => tile(t.id, t.icon)), extra.map((t) => tile(t, "spark")));
+  const grid = h("div", { class: "topics" }, TOPICS.map((t, i) => tile(t.id, t.icon, i)), extra.map((t, i) => tile(t, "spark", TOPICS.length + i)));
   const search = h("input", { id: "search", class: "field", type: "search", placeholder: "Suchen, Türkisch oder Deutsch", "aria-label": "Karten suchen" });
   search.addEventListener("input", () => {
     const q = fold(search.value.trim().toLocaleLowerCase("tr"));
@@ -87,8 +90,10 @@ function view(): HTMLElement {
 
   return (holder = h("div", { class: "words" },
     h("section", { class: "band blue" }, h("header", { class: "top" }, h("h1", {}, "Wörter"), iconBtn("plus", "Eigene Karte", addSheet)),
-      h("div", { class: "figures" }, h("div", {}, h("b", {}, String(due)), h("small", {}, "jetzt dran")), h("div", {}, h("b", {}, String(seen)), h("small", {}, "begonnen")), h("div", {}, h("b", {}, String(known)), h("small", {}, "sitzen"))),
-      h("button", { class: "btn wide light", type: "button", onclick: () => practise() }, due ? `${Math.min(12, due)} wiederholen` : "Neue Wörter")),
+      h("button", { class: "deck", type: "button", onclick: () => practise() },
+        h("span", { class: "deck-card" }, top ? h("b", { lang: "tr" }, top.tr.split(" / ")[0]) : h("b", {}, "Alles geschafft!"), h("span", { class: "btn" }, due ? `${Math.min(12, due)} wiederholen` : top ? "Neue Wörter" : "Auffrischen"))),
+      h("div", { class: "stock" }, h("div", { class: "stockbar", "aria-hidden": "true" }, h("i", { class: "known", style: part(known) }), h("i", { style: part(Math.max(0, seen - known)) })),
+        h("p", {}, h("span", {}, `${known} sitzen`), h("span", {}, `${Math.max(0, seen - known)} in Arbeit`), h("span", {}, `${cards.length - Math.max(seen, known)} neu`)))),
     h("div", { class: "below" }, search, results, grid)));
 }
 room("words", view);
