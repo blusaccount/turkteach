@@ -23,7 +23,7 @@ export function add(el: Node, children: Child[]) {
 }
 
 /** Keeps an ending such as -de in one piece: browsers like to break the line after the hyphen. */
-export const glue = (s: string) => s.replace(/(^|[\s(„])-(?=\p{L})/gu, "$1-\u2060");
+export const glue = (s: string) => s.replace(/(^|[\s(/„])-(?=\p{L})/gu, "$1-\u2060");
 
 /** Static drawings from this code base only. Never pass data into it. */
 export function svg(markup: string, cls = "", label = ""): SVGSVGElement {

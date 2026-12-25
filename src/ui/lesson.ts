@@ -5,6 +5,7 @@ import { stepOf, type LessonCard, type StepId } from "../content/steps";
 import { ladder, shuffle } from "../learn/exercises";
 import { stepRound } from "../learn/session";
 import { fill, isCold, skill, tally } from "../state";
+import type { Role } from "../tr/morph";
 import { dish, steam } from "./art";
 import { askSheet } from "./ask";
 import { block, markup } from "./blocks";
@@ -18,7 +19,7 @@ const rows = (r?: [string, string][]) => r && h("ul", { class: "rows" }, r.map((
 const lay = (top: Child[], bottom: Child[]) => [h("section", { class: "ask" }, ...top), h("section", { class: "act" }, ...bottom)];
 
 /** `more` is set by cards with several tasks: it moves to the next one and is false after the last. */
-function drawCard(c: LessonCard, unlock: () => void, more: (f: () => boolean) => void): HTMLElement[] {
+function drawCard(c: LessonCard, role: Role, unlock: () => void, more: (f: () => boolean) => void): HTMLElement[] {
   switch (c.t) {
     case "look":
       unlock();
@@ -51,7 +52,7 @@ function drawCard(c: LessonCard, unlock: () => void, more: (f: () => boolean) =>
           if (opts[j].i === c.answer) b.classList.add("ok");
           else if (opts[j].i === i) b.classList.add("no");
         });
-        slot.replaceChildren(block(c.options[c.answer], "case"));
+        slot.replaceChildren(block(c.options[c.answer], c.role ?? role));
         why.textContent = glue(c.why);
         unlock();
       } }, o));
@@ -84,7 +85,7 @@ export function startLesson(id: StepId) {
       if (i < s.cards.length) show();
       else practise(id);
     } }, last ? "Ausprobieren" : "Weiter");
-    const card = h("div", { class: "box enter" }, ...drawCard(s.cards[i], () => (btn.disabled = false), (f) => (more = f)));
+    const card = h("div", { class: "box enter" }, ...drawCard(s.cards[i], s.role, () => (btn.disabled = false), (f) => (more = f)));
     // Next to a picture that explains something, the plate would only distract.
     if (s.cards[i].t !== "see") card.firstElementChild!.append(h("div", { class: "corner" }, dish(id)));
     box.replaceWith(card);
