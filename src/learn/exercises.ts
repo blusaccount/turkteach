@@ -36,6 +36,18 @@ export type Exercise =
 
 export type Kind = Exercise["k"];
 
+/** Which slips this word invites, read off the rules that shaped it. */
+export function traps(t: Target): Set<ErrId> {
+  const out = new Set<ErrId>();
+  if (t.segs.length < 2) return out;
+  for (const x of t.rules) {
+    if (x.id === "harm2" || x.id === "harm4") out.add("harmony");
+    else if (x.id === "hard" || x.id === "soft" || x.id === "buffer") out.add(x.id);
+  }
+  if (t.segs.some((s) => s.role === "person")) out.add("person");
+  return out.add("missing").add("suffix");
+}
+
 type Rand = () => number;
 const pickOf = <T>(a: readonly T[], r: Rand): T => a[Math.floor(r() * a.length)];
 export function shuffle<T>(a: readonly T[], r: Rand = Math.random): T[] {
@@ -366,8 +378,9 @@ export function makePicture(step: StepId, r: Rand = Math.random): Exercise | nul
 
 export const makeTarget = (step: StepId, r: Rand = Math.random): Target => MAKE[step](r);
 
-/** One exercise for a step. `kind` is a wish; steps that cannot offer it fall back to typing or picking. */
-export function makeExercise(step: StepId, kind: Kind, r: Rand = Math.random): Exercise {
+/** One exercise for a step. `kind` is a wish; steps that cannot offer it fall back to typing or picking.
+ *  With `want`, words that put this rule to the test are preferred. */
+export function makeExercise(step: StepId, kind: Kind, r: Rand = Math.random, want?: ErrId): Exercise {
   const s = stepOf(step)!;
   if (kind === "order") return toOrder(step, pickOf(s.sentences, r), r);
   if (kind === "spot") {
@@ -388,8 +401,10 @@ export function makeExercise(step: StepId, kind: Kind, r: Rand = Math.random): E
     }
     kind = "pick";
   }
-  for (let i = 0; i < 12; i++) {
+  const tries = want ? 40 : 12;
+  for (let i = 0; i < tries; i++) {
     const t = makeTarget(step, r);
+    if (want && i < tries - 12 && !traps(t).has(want)) continue;
     if (kind === "build") {
       const b = toBuild(t, r);
       if (b) return b;

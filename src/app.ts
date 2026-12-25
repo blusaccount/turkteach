@@ -6,6 +6,7 @@ import type { AppState, Card } from "./state";
 import { cardId } from "./content/phrases";
 import { dayKey, dueCards } from "./state";
 import { freshMemo } from "./learn/fsrs";
+import { setPeople } from "./tr/lexicon";
 import { h, icon, iconBtn, type Child } from "./ui/dom";
 
 export type Tab = "table" | "words" | "family" | "dreams";
@@ -41,10 +42,15 @@ export async function boot(): Promise<void> {
   await load();
 }
 export async function load() {
-  const { state, fresh } = await loadState(app.store);
+  const { state, fresh, night } = await loadState(app.store);
   app.S = state;
+  meetPeople();
+  if (night) save("profile");
   if (fresh) save("deck", "profile", "log", "skills");
 }
+
+/** The learner's own people appear in the exercises. */
+export const meetPeople = () => setPeople([app.S.profile.partnerName, ...app.S.profile.about.family.map((x) => x.name)]);
 
 /** One more answer today: fills the tea glass and the counters. */
 export function countAnswer() {

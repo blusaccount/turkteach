@@ -3,13 +3,14 @@
 import { app, go, room } from "../app";
 import { COURSES, COURSES_DE, stepOf, STEPS, type StepId } from "../content/steps";
 import { block } from "./blocks";
-import { dailyRound, grammarMix } from "../learn/session";
-import { fill, isCold, learnedSteps, nextStep, topSlips, week } from "../state";
+import { dailyRound, focusRound } from "../learn/session";
+import { fill, isCold, learnedSteps, nextStep, week, wobbles } from "../state";
 import { ERR_DE } from "../tr/check";
 import { cloth, dish, steam, teaGlass } from "./art";
 import { h, icon, iconBtn } from "./dom";
 import { startLesson, stepSheet } from "./lesson";
 import { play } from "./player";
+import { aboutSheet } from "./about";
 import { settings } from "./settings";
 import { sprintMenu } from "./sprint";
 import { xrayView } from "./xray";
@@ -79,7 +80,7 @@ function view(): HTMLElement {
   const next = nextStep(S.skills);
   const name = S.profile.learnerName;
   const none = !learnedSteps(S.skills).length;
-  const slip = topSlips(S.log)[0];
+  const slip = wobbles(S)[0];
   const days = week(S.skills);
   const { tabs, table, paint } = courses(next);
 
@@ -94,7 +95,8 @@ function view(): HTMLElement {
   return h("div", { class: "home" }, cover,
     h("div", { class: "below" },
       S.profile.pending && h("button", { type: "button", class: "strip dream", onclick: () => go("dreams") }, icon("moon", 26), h("span", {}, h("b", {}, "Ich habe von deinem Türkisch geträumt"), h("small", {}, "Schau dir die Vorschläge an")), icon("next", 20)),
-      slip && slip.n >= 2 && h("button", { type: "button", class: "strip", onclick: () => play(grammarMix({ ...S, skills: { ...S.skills, steps: { [slip.step]: { ...S.skills.steps[slip.step]!, learned: 1 } } } }, 7), { kind: "focus" }) },
+      !S.profile.about.at && h("button", { type: "button", class: "strip", onclick: aboutSheet }, icon("heart", 26), h("span", {}, h("b", {}, "Lern mich kennen"), h("small", {}, "Eine Minute, dann geht es um euch")), icon("next", 20)),
+      slip && slip.n >= 2 && h("button", { type: "button", class: "strip", onclick: () => play(focusRound(slip.step, slip.err), { kind: "focus" }) },
         h("span", { class: "strip-dish" }, dish(slip.step)), h("span", {}, h("b", {}, `${ERR_DE[slip.err]} wackelt`), h("small", {}, `${slip.n}× bei „${stepOf(slip.step)!.title}“`)), icon("next", 20)),
       h("div", { class: "tiles" },
         h("button", { type: "button", class: "tilebtn t-saffron", onclick: sprintMenu }, h("span", { class: "demo", lang: "tr", "aria-hidden": "true" }, h("i", {}, "ler"), h("i", {}, "lar"), h("em", {}, "?")), h("b", {}, "Sprint"), h("small", {}, "60 Sekunden")),

@@ -25,6 +25,12 @@ There's no streak to lose: a week shows tea glasses that fill, and an empty day 
 
 A wrong answer is compared with the correct form and filed under the rule that broke (harmony, d or t, buffer letter, soft consonant, wrong ending, wrong person, …). That record drives the targeted practice, the mix of the daily round and the dreams.
 
+## It adapts to you
+
+- **After every answer, without Claude.** The app keeps a tally per rule across all steps. The next exercises pick words that test the rule you break, a slip counts half after a week, and a rule that has held eight times in a row stops being shown as shaky. About a third of the choices stay open so nothing gets forgotten (`src/learn/session.ts`).
+- **Über euch.** Names, family, interests and the next visit. Names go into the exercises with the right endings, chat scenes and dreams use the people and interests, and in the three weeks before a visit the words for hosts and guests come first.
+- **Overnight, with Claude.** See below.
+
 ## Pictures that explain
 
 Every step opens with a picture you act on: you choose an ending and see what it does, such as a cat walking into a house for *-e*. The same pictures return in exercises and after mistakes. Which research this follows, and what it doesn't prove, is in [docs/visuals.md](docs/visuals.md).
@@ -37,11 +43,13 @@ Based on Lamis Mukta's talk *Learning while you sleep: beyond memory to dreaming
 - **Dreaming is a separate pass.** On demand, or once a day by itself if you turn that on, Claude reads across recent sessions and mistakes together with its memory of you, and looks for patterns no single session shows.
 - **It proofreads itself.** New cards and exercises go through a second Claude call that only checks the Turkish. Whatever fails, or doesn't fit the format, is dropped.
 - **It proposes and you decide.** Memory changes, cards, gap sentences and chat scenes each come with a reason and evidence. Nothing changes until you accept it, and earlier versions of the memory can be restored.
-- **It's measured.** Accuracy before a dream is stored with it and compared with your answers afterwards.
+- **The rules check it too.** A sentence with a known word whose ending breaks harmony or d/t is thrown out by the word engine (`src/tr/verify.ts`) before anyone sees it.
+- **It's measured on new sentences.** Accuracy before a dream is compared with later answers to freshly built sentences. The dream's own sentences don't count, and one that hasn't stuck after six tries is dropped.
+- **It can run at night.** A Claude session outside the page can do the dreaming while the app is closed: [docs/night.md](docs/night.md).
 
 ## Where your data lives
 
-In claude.ai, everything is stored in the artifact's private per-person store under `data/users/<you>/`: `deck2`, `profile2`, `log2` and `skills2`. The first version's documents (`deck`, `profile`, `log`) are read once to carry progress over and are never changed, so they remain as a backup.
+In claude.ai, everything is stored in the artifact's private per-person store under `data/users/<you>/`: `deck2`, `profile2`, `log2` and `skills2`. A nightly dream arrives in `night`, which the app only reads. The first version's documents (`deck`, `profile`, `log`) are read once to carry progress over and are never changed, so they remain as a backup.
 
 Run locally, the app falls back to `localStorage` and the Claude features are switched off.
 
@@ -50,7 +58,7 @@ Run locally, the app falls back to `localStorage` and the Claude features are sw
 ```sh
 npm install
 npm run dev      # local preview (Claude features off outside claude.ai)
-npm test         # word forms, answer checking, exercises, scheduler, migration, dreams
+npm test         # word forms, answer checking, exercises, scheduler, migration, adapting, dreams
 npm run build    # writes dist/artifact.html, the single page that gets published
 ```
 

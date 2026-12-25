@@ -5,7 +5,7 @@ import { addCard, app, go, room, save, sheet, toast } from "../app";
 import { dream, dreamInGerman, dreamMaterial, DREAM_READY } from "../ai";
 import { stepOf } from "../content/steps";
 import { errorText } from "../platform";
-import { applyChanges, dreamEffect, tally, topSlips, type DreamProposal, type DreamRecord, type Memory } from "../state";
+import { applyChanges, dreamEffect, MEASURED, tallyFresh, wobbles, type DreamProposal, type DreamRecord, type Memory } from "../state";
 import { ERR_DE } from "../tr/check";
 import { cardId } from "../content/phrases";
 import { h, icon, type Child } from "./dom";
@@ -77,7 +77,7 @@ function review(p: DreamProposal): HTMLElement {
     const targets = [...new Set([...p.targets, ...drills.map((d) => d.step)])].slice(0, 3);
     f.dreams.push({
       at: now, summary: p.summary, note: p.note, accepted: n, rejected: p.changes.length + p.cards.length + p.scenarios.length + p.drills.length - n,
-      base: targets.map((step) => ({ step, ...tally(S.skills.steps[step], 0, now, 20) })),
+      base: targets.map((step) => ({ step, ...tallyFresh(S.skills.steps[step], 0, now, 20) })),
     });
     f.pending = null;
     save("profile", "deck");
@@ -126,7 +126,7 @@ function effect(r: DreamRecord): Child {
     const s = stepOf(e.step)!;
     return h("div", { class: "effect" }, h("span", {}, s.title),
       e.after === null
-        ? h("small", { class: "muted" }, `Wird gemessen, ${e.n} von 5 Antworten`)
+        ? h("small", { class: "muted" }, `Wird an neuen Sätzen gemessen, ${e.n} von ${MEASURED}`)
         : h("div", { class: "ba" }, e.before !== null && h("i", { class: "b", style: `width:${e.before * 100}%` }), h("i", { class: "a", style: `width:${e.after * 100}%` }), h("small", {}, e.before === null ? `jetzt ${pct(e.after)}` : `${pct(e.before)} → ${pct(e.after)}`)));
   }));
 }
@@ -150,7 +150,7 @@ function view(): HTMLElement {
   const f = S.profile;
   const m = dreamMaterial(S);
   const full = Math.min(1, m / DREAM_READY);
-  const slips = topSlips(S.log).slice(0, 4);
+  const slips = wobbles(S).slice(0, 4);
   const max = slips[0]?.n ?? 1;
   const moon = h("div", { class: `moon ${running ? "busy" : ""}`, style: `--p:${running ? 1 : f.pending ? 1 : full}` }, h("i"));
 

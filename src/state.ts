@@ -27,8 +27,9 @@ const rank = (c: Card) => (c.source === "starter" ? 1 : 0);
 export function dueCards(cards: Card[], now = Date.now()): Card[] {
   return cards.filter((c) => c.m.due && c.m.due <= now).sort((a, b) => a.m.due - b.m.due);
 }
-export function newCards(cards: Card[], topic?: string): Card[] {
-  return cards.filter((c) => !c.m.due && (!topic || c.topic === topic)).sort((a, b) => rank(a) - rank(b) || a.added - b.added);
+export function newCards(cards: Card[], topic?: string, first: string[] = []): Card[] {
+  const by = (c: Card) => (rank(c) && !first.includes(c.topic) ? 2 : rank(c));
+  return cards.filter((c) => !c.m.due && (!topic || c.topic === topic)).sort((a, b) => by(a) - by(b) || a.added - b.added);
 }
 export const isKnown = (c: Card) => c.m.s >= 7;
 
@@ -40,6 +41,8 @@ export interface Skill {
   m: Memo;
   /** Recent answers, newest last: epoch minutes × 2, plus 1 if right. */
   hist: number[];
+  /** The same, but only for sentences built fresh by the engine. Dreams are measured on these. */
+  fresh?: number[];
 }
 
 export interface Skills {
@@ -48,20 +51,36 @@ export interface Skills {
   days: Record<string, number>;
   /** Best scores of the harmony sprint. */
   best: Record<string, number>;
+  /** Per rule, across all steps: did it hold when you built or wrote a word? Newest last, 1 = yes. */
+  rules: Partial<Record<ErrId, number[]>>;
 }
 
-export const emptySkills = (): Skills => ({ steps: {}, days: {}, best: {} });
+export const emptySkills = (): Skills => ({ steps: {}, days: {}, best: {}, rules: {} });
 export const skill = (s: Skills, id: StepId): Skill => (s.steps[id] ??= { learned: 0, m: freshMemo(), hist: [] });
 
 const MINUTE = 60_000;
-export function recordAnswer(s: Skills, id: StepId, ok: boolean, now = Date.now()) {
+export function recordAnswer(s: Skills, id: StepId, ok: boolean, now = Date.now(), fresh = false) {
   const k = skill(s, id);
-  k.hist = [...k.hist, Math.floor(now / MINUTE) * 2 + (ok ? 1 : 0)].slice(-80);
+  const x = Math.floor(now / MINUTE) * 2 + (ok ? 1 : 0);
+  k.hist = [...k.hist, x].slice(-80);
+  if (fresh) k.fresh = [...(k.fresh ?? []), x].slice(-80);
+}
+
+/** Every rule a right answer needed held; a wrong answer counts only against the rule that broke. */
+export function recordRules(s: Skills, needed: Iterable<ErrId>, broke?: ErrId) {
+  for (const e of broke ? [broke] : needed) s.rules[e] = [...(s.rules[e] ?? []), broke ? 0 : 1].slice(-24);
+}
+export function ruleTally(s: Skills, e: ErrId, last = 12): { right: number; n: number } {
+  const x = (s.rules[e] ?? []).slice(-last);
+  return { right: x.filter(Boolean).length, n: x.length };
 }
 
 /** Answers for one step in a window, as { right, n }. */
-export function tally(k: Skill | undefined, from = 0, to = Infinity, last = 80): { right: number; n: number } {
-  const x = (k?.hist ?? []).filter((h) => Math.floor(h / 2) * MINUTE >= from - MINUTE && Math.floor(h / 2) * MINUTE < to).slice(-last);
+export const tally = (k: Skill | undefined, from = 0, to = Infinity, last = 80) => count(k?.hist, from, to, last);
+/** Like `tally`, but without sentences you may simply have learnt by heart. */
+export const tallyFresh = (k: Skill | undefined, from = 0, to = Infinity, last = 80) => count(k?.fresh, from, to, last);
+function count(hist: number[] | undefined, from: number, to: number, last: number): { right: number; n: number } {
+  const x = (hist ?? []).filter((h) => Math.floor(h / 2) * MINUTE >= from - MINUTE && Math.floor(h / 2) * MINUTE < to).slice(-last);
   return { right: x.filter((h) => h % 2 === 1).length, n: x.length };
 }
 
@@ -208,9 +227,34 @@ export interface MemoryVersion {
   memories: Memory[];
 }
 
+/** What the learner told the app about themselves, in their own hand. */
+export interface About {
+  /** When it was last filled in, 0 = never. */
+  at: number;
+  family: { role: string; name: string }[];
+  likes: string[];
+  /** Next visit to the family, as YYYY-MM-DD, or "". */
+  visit: string;
+}
+export const emptyAbout = (): About => ({ at: 0, family: [], likes: [], visit: "" });
+
+/** Whole days until the next visit, null if there is none ahead. */
+export function daysToVisit(a: About, now = new Date()): number | null {
+  const m = a.visit.match(/^(\d{4})-(\d\d)-(\d\d)$/);
+  if (!m) return null;
+  const n = Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / DAY);
+  return n >= 0 ? n : null;
+}
+/** Word topics that should come first right now. */
+export function topicsFirst(a: About, now = new Date()): string[] {
+  const d = daysToVisit(a, now);
+  return [...(d !== null && d <= 21 ? ["Höflich sein", "Am Tisch", "Besuch & Feste"] : []), ...(a.likes.includes("Kochen") ? ["Essen & Trinken"] : [])];
+}
+
 export interface Profile {
   learnerName: string;
   partnerName: string;
+  about: About;
   level: string;
   memories: Memory[];
   scenarios: Scenario[];
@@ -236,7 +280,7 @@ export interface AppState {
 }
 
 export const emptyProfile = (): Profile => ({
-  learnerName: "", partnerName: "", level: "Anfänger (A1), kennt Duolingo",
+  learnerName: "", partnerName: "", about: emptyAbout(), level: "Anfänger (A1), kennt Duolingo",
   memories: [], scenarios: [], drills: [], pending: null, dreams: [], history: [], lastDream: 0, autoDream: true,
 });
 export const emptyLog = (): Log => ({ mistakes: [], sessions: [], reviews: 0 });
@@ -256,11 +300,21 @@ export function topSlips(log: Log, since = Date.now() - 21 * DAY): { step: StepI
   return [...by.values()].sort((a, b) => b.n - a.n);
 }
 
-/** Did accepting a dream help? Accuracy before against accuracy since. */
+/** Slips worth practising now: a rule that has held in the last eight tries drops out. */
+export const wobbles = (s: AppState) => topSlips(s.log).filter((x) => {
+  const t = ruleTally(s.skills, x.err, 8);
+  return t.n < 8 || t.right < 8;
+});
+
+/** A gap sentence is done when it sits, or when six tries show that it doesn't teach you anything. */
+export const drillOpen = (d: Drill) => d.right < 3 && d.tries < 6;
+
+export const MEASURED = 8;
+/** Did accepting a dream help? Accuracy on fresh sentences, before against since. */
 export function dreamEffect(r: DreamRecord, s: Skills): { step: StepId; before: number | null; after: number | null; n: number }[] {
   return (r.base ?? []).map((b) => {
-    const t = tally(s.steps[b.step], r.at);
-    return { step: b.step, before: b.n >= 4 ? b.right / b.n : null, after: t.n >= 5 ? t.right / t.n : null, n: t.n };
+    const t = tallyFresh(s.steps[b.step], r.at);
+    return { step: b.step, before: b.n >= 4 ? b.right / b.n : null, after: t.n >= MEASURED ? t.right / t.n : null, n: t.n };
   });
 }
 
