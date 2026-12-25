@@ -8,7 +8,7 @@ import { fill, isCold, skill, tally } from "../state";
 import { dish, steam } from "./art";
 import { askSheet } from "./ask";
 import { block, markup } from "./blocks";
-import { h, icon, iconBtn, type Child } from "./dom";
+import { glue, h, icon, iconBtn, type Child } from "./dom";
 import { play } from "./player";
 import { VISUAL } from "./rules";
 import { visualCard } from "./scenes";
@@ -22,13 +22,13 @@ function drawCard(c: LessonCard, unlock: () => void, more: (f: () => boolean) =>
   switch (c.t) {
     case "look":
       unlock();
-      return lay([h("h2", {}, c.head)], [rows(c.rows)]);
+      return lay([h("h2", {}, glue(c.head))], [rows(c.rows)]);
     case "rule":
       unlock();
-      return lay([h("h2", {}, c.head), h("p", { class: "say" }, c.text)], [c.visual !== "none" && c.visual !== "buffer" && c.visual !== "persons" && VISUAL[c.visual](), rows(c.rows)]);
+      return lay([h("h2", {}, glue(c.head)), h("p", { class: "say" }, glue(c.text))], [c.visual !== "none" && c.visual !== "buffer" && c.visual !== "persons" && VISUAL[c.visual](), rows(c.rows)]);
     case "trap":
       unlock();
-      return lay([h("h2", {}, c.head), h("p", { class: "say" }, c.text)], [h("div", { class: "versus" }, h("p", { class: "bad", lang: "tr" }, icon("close", 26), h("s", {}, c.wrong)), h("p", { class: "ok", lang: "tr" }, icon("check", 26), markup(c.right)))]);
+      return lay([h("h2", {}, glue(c.head)), h("p", { class: "say" }, glue(c.text))], [h("div", { class: "versus" }, h("p", { class: "bad", lang: "tr" }, icon("close", 26), h("s", {}, c.wrong)), h("p", { class: "ok", lang: "tr" }, icon("check", 26), markup(c.right)))]);
     case "see": {
       const v = visualCard(c.vis, unlock);
       more(v.advance);
@@ -39,7 +39,7 @@ function drawCard(c: LessonCard, unlock: () => void, more: (f: () => boolean) =>
     }
     case "tip":
       unlock();
-      return lay([h("h2", {}, c.text)], [h("div", { class: "tip" }, h("p", { class: "bubble", lang: "tr" }, c.tr), h("p", { class: "de" }, c.de))]);
+      return lay([h("h2", {}, glue(c.text))], [h("div", { class: "tip" }, h("p", { class: "bubble", lang: "tr" }, c.tr), h("p", { class: "de" }, c.de))]);
     case "quiz": {
       const slot = h("span", { class: "gap" }, " ");
       const why = h("p", { class: "say", role: "status" });
@@ -52,11 +52,11 @@ function drawCard(c: LessonCard, unlock: () => void, more: (f: () => boolean) =>
           else if (opts[j].i === i) b.classList.add("no");
         });
         slot.replaceChildren(block(c.options[c.answer], "case"));
-        why.textContent = c.why;
+        why.textContent = glue(c.why);
         unlock();
       } }, o));
       const spaced = ["mı", "mi", "mu", "mü"].includes(c.options[c.answer]);
-      return lay([h("h2", {}, c.head), h("p", { class: "line", lang: "tr" }, c.word, spaced ? " " : "", slot)], [h("div", { class: "opts two" }, btns), why]);
+      return lay([h("h2", {}, glue(c.head)), h("p", { class: "line", lang: "tr" }, c.word, spaced ? " " : "", slot)], [h("div", { class: "opts two" }, btns), why]);
     }
   }
 }
