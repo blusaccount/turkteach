@@ -53,6 +53,8 @@ export interface Correction {
   said: string;
   better: string;
   why: string;
+  /** German meaning of the corrected line, for a flashcard. */
+  de?: string;
 }
 export interface Turn {
   who: "you" | "them";
@@ -79,7 +81,7 @@ export function saneCorrection(c: Correction | null | undefined): Correction | n
   if (!better || fold(said) === fold(better)) return null;
   if (/\p{L}+[ıiuü]m değil(im)?\b/u.test(better) && !/\p{L}+[ıiuü]m değil(im)?\b/u.test(said)) return null;
   if (/teşekkürler ederim/.test(better)) return null;
-  return { said: str(c.said), better: str(c.better), why: str(c.why) };
+  return { said: str(c.said), better: str(c.better), why: str(c.why), de: str(c.de) || undefined };
 }
 
 export async function chatTurn(sample: Sample, s: AppState, scene: Scenario, turns: Turn[], done: number[], signal?: AbortSignal): Promise<ChatReply> {
@@ -101,7 +103,7 @@ How to play:
 - One or two short sentences with words a beginner can follow, then at most one easy question. Steer gently towards a mission that is still open, without naming it.
 - The learner should talk more than you.
 - If the learner writes German or mixes languages, answer in Turkish anyway and put the full Turkish version of what they meant into "correction".
-- "correction": only for a real mistake in the LEARNER's last line (grammar, harmony, wrong word, sen/siz to elders). Ignore missing Turkish letters (s for ş, i for ı), capitals and punctuation. Fix the most important mistake, keep their own wording otherwise. If the line is fine, or there is no learner line yet, use null. "why" is one short German sentence.
+- "correction": only for a real mistake in the LEARNER's last line (grammar, harmony, wrong word, sen/siz to elders). Ignore missing Turkish letters (s for ş, i for ı), capitals and punctuation. Fix the most important mistake, keep their own wording otherwise. If the line is fine, or there is no learner line yet, use null. "why" is one short German sentence for a beginner that names the rule in plain words ("Wohin? Dann -e: eve."), without Latin grammar terms. "de" is the German meaning of "better".
 - "done": indexes of ALL missions the learner has now achieved with their own lines.
 - "hint": something short the learner could write next.
 - "phrases": 0 to 2 useful chunks from YOUR line worth a flashcard.
@@ -112,7 +114,7 @@ Conversation:
 ${transcript}
 
 Reply with only this JSON, translations and explanations in German:
-{"reply_tr": string, "reply_de": string, "correction": {"said": string, "better": string, "why": string} | null, "done": number[], "hint_tr": string, "hint_de": string, "phrases": [{"tr": string, "de": string}]}`;
+{"reply_tr": string, "reply_de": string, "correction": {"said": string, "better": string, "why": string, "de": string} | null, "done": number[], "hint_tr": string, "hint_de": string, "phrases": [{"tr": string, "de": string}]}`;
 
   const r = await sample.json<ChatReply>(prompt, { cache: false, modelTier: "default", signal });
   return {

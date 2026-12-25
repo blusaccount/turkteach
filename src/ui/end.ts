@@ -47,11 +47,12 @@ export function endScreen(r: RoundResult, o: RoundOpts) {
   if (o.kind === "step" || o.kind === "test") {
     const solidStep = r.right / Math.max(1, r.total) >= 0.6;
     if (passed) lines.push(h("li", { class: solidStep ? "good" : "" }, solidStep ? `Du kannst jetzt ${step!.can}.` : "Das Muster kennst du jetzt. Noch eine Runde, dann sitzt es."));
+    else if (o.kind === "test") lines.push(h("li", {}, "Zum Überspringen brauchst du 5 von 6. Die Lektion hilft dir weiter."));
   } else for (const s of solid.slice(0, 2)) lines.push(h("li", { class: "good" }, `Sitzt: ${s.can}`));
-  if (newWords.length) lines.push(h("li", { class: "good", lang: "tr" }, newWords.slice(0, 4).join(", ")));
+  if (newWords.length) lines.push(h("li", { class: "good" }, "Gewusst: ", h("span", { lang: "tr" }, newWords.slice(0, 4).join(", "))));
   if (slip) lines.push(h("li", { class: "wobble" }, h("span", {}, `Wackelt noch: ${slip.text}`), slip.m.said && h("small", { lang: "tr" }, h("s", {}, slip.m.said), " → ", slip.m.better)));
 
-  const title = o.kind === "step" || o.kind === "test" ? (passed ? "Geschafft!" : "Noch nicht ganz durch") : r.right / Math.max(1, r.total) > 0.8 ? "Stark gemacht!" : "Gut gemacht!";
+  const title = o.kind === "step" || o.kind === "test" ? (passed ? "Geschafft!" : "Noch nicht ganz") : r.right / Math.max(1, r.total) > 0.8 ? "Stark gemacht!" : "Gut gemacht!";
 
   stage("end",
     h("div", { class: "end-art", "data-course": step ? String(step.course) : null }, step ? [passed && steam(), dish(step.id)] : teaGlass(Math.min(1, today / 12), "pour")),
@@ -60,10 +61,10 @@ export function endScreen(r: RoundResult, o: RoundOpts) {
     lines.length ? h("ul", { class: "gains" }, lines) : "",
     o.kind === "daily" && fortune(),
     h("div", { class: "col" },
-      slip && h("button", { class: "btn ghost", type: "button", onclick: () => play(focusRound(slip.m.step!, slip.m.err, 6), { kind: "focus" }) }, "Das Wackelige üben"),
+      slip && h("button", { class: "btn ghost", type: "button", onclick: () => play(focusRound(slip.m.step!, slip.m.err, 6), { kind: "focus" }) }, "Genau das üben"),
       o.kind === "test" && !passed && step && h("button", { class: "btn", type: "button", onclick: () => startLesson(step.id) }, "Zur Lektion"),
       nxt && (passed || o.kind === "daily") && h("button", { class: "btn ghost", type: "button", onclick: () => startLesson(nxt) }, `Als Nächstes: ${stepOf(nxt)!.title}`),
-      h("button", { class: "btn", type: "button", onclick: () => go() }, "Zurück an den Tisch"),
+      h("button", { class: "btn", type: "button", onclick: () => go() }, "Fertig"),
     ),
   );
 }

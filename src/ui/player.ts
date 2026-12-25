@@ -3,10 +3,11 @@
 import { app, countAnswer, go, save, stage } from "../app";
 import { stepOf, type StepId } from "../content/steps";
 import { answerText, shuffle, strip, traps, type Exercise } from "../learn/exercises";
+import { whyWrong } from "../learn/why";
 import { review, type Grade } from "../learn/fsrs";
 import { wordsOf, type CardMode, type Item } from "../learn/session";
 import { closeBlock, recordAnswer, recordRules, type Card, type Mistake } from "../state";
-import { check, diagnose, ERR_DE, normalize, type ErrId, type Verdict } from "../tr/check";
+import { check, diagnose, ERR_HEAD, normalize, type ErrId, type Verdict } from "../tr/check";
 import { textOf } from "../tr/morph";
 import { dish, steam } from "./art";
 import { askBtn } from "./ask";
@@ -37,6 +38,8 @@ interface Outcome {
   given: string;
   err?: ErrId;
   why?: string;
+  /** Headline, if the slip's own name would mislead. */
+  head?: string;
   answer?: Child;
   about: string;
 }
@@ -80,7 +83,7 @@ const lay = (box: HTMLElement, top: Child[], bottom: Child[]) => box.append(h("s
 type Draw = (box: HTMLElement, ready: (check: () => Outcome | null) => void, done: (o: Outcome) => void) => void;
 
 const TASK: Record<Exercise["k"], string> = {
-  type: "Schreib die richtige Form", build: "Bau das Wort", pick: "Was passt?", mean: "Was heißt das?", see: "Was zeigt das Bild?", order: "Bring den Satz in Ordnung", spot: "Tipp auf das falsche Wort",
+  type: "Schreib die richtige Form", build: "Bau das Wort aus den Bausteinen", pick: "Was passt in die Lücke?", mean: "Was heißt das?", see: "Was passt zum Bild?", order: "Ordne die Wörter", spot: "Tipp auf das falsche Wort",
 };
 
 function optionList(options: string[], answer: number, tr: boolean, onPick: (i: number) => void) {
@@ -125,13 +128,21 @@ function tileLine(tiles: string[], cls: string, sep: string, start = ""): { line
   };
 }
 
-const whyOf = (e: Exercise): string => {
+/** Gap sentences from dreams have no dictionary form, everyday slang asks for its spelling. */
+const taskOf = (e: Exercise): string =>
+  "target" in e && e.target?.step === "talk" && e.target.base ? "Wie schreibt man das richtig?" : e.k === "type" && !e.target.base ? "Was fehlt in der Lücke?" : TASK[e.k];
+
+/** Why the answer was wrong; after a right one, the rule behind the form. */
+const whyOf = (e: Exercise, given = "", err?: ErrId): string => {
+  const t = "target" in e ? e.target : undefined;
+  const wrong = t && whyWrong(t, given, err);
+  if (wrong) return wrong;
   if (e.k === "type" || e.k === "build") return e.target.rules.map((r) => r.text).slice(-2).join(" ");
   return "why" in e ? e.why : "";
 };
 
 function drawExercise(e: Exercise): Draw {
-  const task = h("p", { class: "task" }, TASK[e.k]);
+  const task = h("p", { class: "task" }, taskOf(e));
   return (box, ready, done) => {
     switch (e.k) {
       case "type": {
@@ -154,7 +165,8 @@ function drawExercise(e: Exercise): Draw {
           if (err === "letters") verdict = "almost";
           input.disabled = true;
           live.textContent = given;
-          return { verdict, given, err, why: whyOf(e), answer: segBlocks(t.segs), about: `${t.cue} = ${t.before}${right}${t.after}` };
+          const spelled = verdict === "almost" && !err ? t.rules.find((r) => r.id === "apostrophe")?.text : undefined;
+          return { verdict, given, err, why: spelled ?? whyOf(e, given, err), answer: segBlocks(t.segs), about: `${t.cue} = ${t.before}${right}${t.after}` };
         });
         return;
       }
@@ -170,7 +182,8 @@ function drawExercise(e: Exercise): Draw {
           const right = textOf(t.segs);
           const given = tl.value();
           const ok = given === right;
-          return { verdict: ok ? "right" : "wrong", given, err: ok ? undefined : diagnose(given, t.segs), why: whyOf(e), answer: segBlocks(t.segs), about: `${t.cue} = ${t.before}${right}${t.after}` };
+          const err = ok ? undefined : diagnose(given, t.segs);
+          return { verdict: ok ? "right" : "wrong", given, err, why: whyOf(e, given, err), answer: segBlocks(t.segs), about: `${t.cue} = ${t.before}${right}${t.after}` };
         });
         return;
       }
@@ -180,7 +193,8 @@ function drawExercise(e: Exercise): Draw {
           gap.textContent = e.options[i];
           const ok = i === e.answer;
           const segs = e.target?.segs;
-          done({ verdict: ok ? "right" : "wrong", given: e.options[i], err: ok ? undefined : segs ? diagnose(e.options[i], segs) : "suffix", why: e.why, answer: segs ? segBlocks(segs) : e.options[e.answer], about: `${e.cue} = ${e.before}${e.options[e.answer]}${e.after}` });
+          const err = ok ? undefined : segs ? diagnose(e.options[i], segs) : "suffix";
+          done({ verdict: ok ? "right" : "wrong", given: e.options[i], err, why: whyOf(e, e.options[i], err), answer: segs ? segBlocks(segs) : e.options[e.answer], about: `${e.cue} = ${e.before}${e.options[e.answer]}${e.after}` });
         })]);
         return;
       }
@@ -203,9 +217,10 @@ function drawExercise(e: Exercise): Draw {
           tl.lock();
           const given = tl.value();
           const ok = normalize(given) === normalize(e.answer);
+          const last = strip(e.answer.split(" ").at(-1)!);
           // Turkish order is flexible as long as the verb stays last.
           const verbLast = normalize(given).split(" ").at(-1) === normalize(e.answer).split(" ").at(-1);
-          return { verdict: ok ? "right" : verbLast ? "almost" : "wrong", given, err: ok || verbLast ? undefined : "order", why: ok ? "" : verbLast ? "So wird es auch verstanden. Üblicher ist diese Reihenfolge." : "Das Verb steht am Ende.", answer: h("span", { lang: "tr" }, e.answer), about: `${e.cue} = ${e.answer}` };
+          return { verdict: ok ? "right" : verbLast ? "almost" : "wrong", given, err: ok || verbLast ? undefined : "order", why: ok ? "" : verbLast ? `„${last}“ steht richtig am Ende. Üblich ist diese Reihenfolge.` : `Ans Ende gehört hier „${last}“.`, answer: h("span", { lang: "tr" }, e.answer), about: `${e.cue} = ${e.answer}` };
         });
         return;
       }
@@ -217,7 +232,7 @@ function drawExercise(e: Exercise): Draw {
             if (j === e.bad) b.classList.add("ok");
             else if (j === i) b.classList.add("no");
           });
-          done({ verdict: i === e.bad ? "right" : "wrong", given: strip(e.words[i]), err: i === e.bad ? undefined : "suffix", why: e.why, answer: h("span", { lang: "tr" }, h("s", {}, strip(e.words[e.bad])), " ", e.fix), about: `${e.cue}: ${strip(e.words[e.bad])} ist falsch, richtig ist ${e.fix}. ${e.why}` });
+          done({ verdict: i === e.bad ? "right" : "wrong", given: i === e.bad ? strip(e.words[i]) : "", err: i === e.bad ? undefined : "suffix", head: `„${strip(e.words[i])}“ ist richtig`, why: e.why, answer: h("span", { lang: "tr" }, h("s", {}, strip(e.words[e.bad])), " ", e.fix), about: `${e.cue}: ${strip(e.words[e.bad])} ist falsch, richtig ist ${e.fix}. ${e.why}` });
         } }, w));
         lay(box, [task, h("p", { class: "cue" }, e.cue)], [h("p", { class: "line words" }, words)]);
       }
@@ -228,7 +243,7 @@ function drawExercise(e: Exercise): Draw {
 function drawCard(c: Card, mode: CardMode): Draw {
   return (box, ready, done) => {
     const about = `${c.tr} = ${c.de}`;
-    const result = (verdict: Verdict, given: string): Outcome => ({ verdict, given, err: verdict === "wrong" ? "word" : undefined, why: c.note ?? "", answer: h("span", { lang: "tr" }, c.tr, h("small", {}, c.de)), about });
+    const result = (verdict: Verdict, given: string): Outcome => ({ verdict, given, err: verdict === "wrong" ? "word" : undefined, why: [verdict === "almost" && "Zählt trotzdem. Vergleich die Schreibweise.", c.note].filter(Boolean).join(" "), answer: h("span", { lang: "tr" }, c.tr, h("small", {}, c.de)), about });
     if (mode === "choose") {
       const pool = app.S.cards.filter((x) => x.id !== c.id && x.de !== c.de);
       const near = shuffle(pool.filter((x) => x.topic === c.topic && Math.abs(x.tr.length - c.tr.length) < 14));
@@ -253,7 +268,7 @@ function drawCard(c: Card, mode: CardMode): Draw {
       return;
     }
     const { input, el } = turkishInput("answer", "Auf Türkisch", () => box.dispatchEvent(new CustomEvent("enter")));
-    lay(box, [h("p", { class: "task" }, "Schreib es auf Türkisch"), h("p", { class: "cue" }, c.de)], [el]);
+    lay(box, [h("p", { class: "task" }, c.tr.includes(" / ") ? "Schreib es auf Türkisch, eins davon reicht" : "Schreib es auf Türkisch"), h("p", { class: "cue" }, c.de)], [el]);
     setTimeout(() => input.focus({ preventScroll: true }), 60);
     ready(() => {
       if (!input.value.trim()) {
@@ -359,11 +374,11 @@ export function play(queue: Item[], opts: RoundOpts) {
       retried.add(item);
       items.push(item);
     }
-    const head = o.verdict === "right" ? pick(PRAISE) : o.verdict === "almost" ? (o.err === "letters" ? "Fast! Achte auf die Buchstaben" : "Fast!") : o.err && o.err !== "word" && o.err !== "meaning" ? ERR_DE[o.err] : "Noch nicht ganz";
+    const head = o.verdict === "right" ? pick(PRAISE) : o.verdict === "almost" ? (o.err === "letters" ? "Fast! Achte auf die Buchstaben" : "Fast!") : o.head ?? (o.err && ERR_HEAD[o.err]) ?? "Noch nicht ganz";
     const go2 = h("button", { class: "btn wide", type: "button", onclick: next }, "Weiter");
     foot.className = `foot fb ${o.verdict}`;
     foot.replaceChildren(
-      h("div", { class: "fb-text", role: "status" }, h("strong", { lang: o.verdict === "right" ? "tr" : null }, head), (o.verdict !== "right" || (item.t === "ex" && item.ex.k !== "order")) && h("div", { class: "fb-answer" }, o.answer), o.why && h("p", {}, o.why), !ok && item.t === "ex" && whyPicture(item.ex, o.given, o.err)),
+      h("div", { class: "fb-text", role: "status" }, h("strong", {}, head), (o.verdict !== "right" || (item.t === "ex" && item.ex.k !== "order")) && h("div", { class: "fb-answer" }, o.answer), o.why && h("p", {}, o.why), !ok && item.t === "ex" && whyPicture(item.ex, o.given, o.err)),
       h("div", { class: "row" }, askBtn(() => o.about), go2),
     );
     // A focused button that was just disabled swallows key presses, so move the focus on.
@@ -394,7 +409,7 @@ export function play(queue: Item[], opts: RoundOpts) {
       };
       box.classList.add("full");
       lay(box, [h("p", { class: "task" }, "Neu"), h("p", { class: "big", lang: "tr" }, c.tr), h("p", { class: "cue" }, c.de), c.note && h("p", { class: "note" }, c.note)], []);
-      foot.append(h("div", { class: "row" }, h("button", { class: "btn ghost", type: "button", onclick: drop }, "Kenne ich schon"), h("button", { class: "btn wide", type: "button", onclick: next }, "Merken")));
+      foot.append(h("div", { class: "row" }, h("button", { class: "btn ghost", type: "button", onclick: drop }, "Kenne ich schon"), h("button", { class: "btn wide", type: "button", onclick: next }, "Lernen")));
       setKey(enterFor(next));
       return;
     }
@@ -413,7 +428,7 @@ export function play(queue: Item[], opts: RoundOpts) {
       box.classList.remove("nudge");
       void box.offsetWidth;
       box.classList.add("nudge");
-      hint.textContent = item.t === "ex" && (item.ex.k === "order" || item.ex.k === "build") ? "Tipp erst auf die Bausteine." : "Schreib erst eine Antwort.";
+      hint.textContent = item.t === "ex" && item.ex.k === "build" ? "Tipp erst auf die Bausteine." : item.t === "ex" && item.ex.k === "order" ? "Tipp erst alle Wörter an." : item.t === "card" && item.mode === "tiles" ? "Tipp erst auf die Wörter." : "Schreib erst eine Antwort.";
     };
     const hint = h("p", { class: "hint", role: "status" });
     const draw = item.t === "ex" ? drawExercise(item.ex) : drawCard(item.card, item.mode);

@@ -3,7 +3,7 @@
 import { sheet } from "../app";
 import { h } from "./dom";
 import { block } from "./blocks";
-import { mouth, panel, picture, shell, sky } from "./scenes";
+import { bridgePicture, mouth, panel, picture, shell, sky } from "./scenes";
 
 export const two = () => panel(sky());
 export const four = () => panel(mouth());
@@ -31,9 +31,10 @@ export const VISUAL = { two, four, hard, soft, trio };
 /** The cheat sheet, one tap away in every exercise. */
 export const cheat = () =>
   sheet("Spickzettel",
-    h("h3", {}, "Zwei Vokale: -ler, -de, -e, -mek"), two(),
-    h("h3", {}, "Vier Vokale: -im, -i, -di, -miş"), four(),
-    h("h3", {}, "Hart trifft hart"), hard(),
-    h("h3", {}, "Weiche Enden vor Vokal"), soft(),
-    h("h3", {}, "Hin, drin, weg"), trio(),
+    h("h3", {}, "Endungen mit e oder a: -ler, -de, -e, -mek"), two(),
+    h("h3", {}, "Endungen mit i, ı, ü oder u: -im, -i, -di, -miş"), four(),
+    h("h3", {}, "Nach hartem Buchstaben: t statt d"), hard(),
+    h("h3", {}, "Vor einem Vokal wird es weich"), soft(),
+    h("h3", {}, "Zwei Vokale brauchen eine Brücke"), bridgePicture("bahçe", "e", "y", "case"),
+    h("h3", {}, "Wohin, wo, woher"), trio(),
   );

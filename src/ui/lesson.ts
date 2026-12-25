@@ -121,11 +121,11 @@ export function stepSheet(id: StepId) {
       h("div", { class: "plate-big" }, learned && !isCold(k) && steam(), dish(id)),
       h("p", { class: "muted" }, `${learned ? "Du kannst" : "Danach kannst du"} ${s.can}.`),
       learned && h("div", { class: "meter" }, h("i", { style: `width:${Math.round(fill(k) * 100)}%` })),
-      learned && h("p", { class: "muted small" }, t.n ? `${t.right} der letzten ${t.n} richtig${isCold(k) ? ", wird kalt" : ""}` : ""),
+      learned && h("p", { class: "muted small" }, t.n ? `${t.right} der letzten ${t.n} Antworten richtig${isCold(k) ? ". Lange nicht geübt, wird kalt." : ""}` : ""),
       h("div", { class: "col" },
         learned
           ? [h("button", { class: "btn", type: "button", onclick: close(() => practise(id)) }, isCold(k) ? "Aufwärmen" : "Üben"), h("button", { class: "btn ghost", type: "button", onclick: close(() => startLesson(id)) }, "Lektion noch einmal")]
-          : [h("button", { class: "btn", type: "button", onclick: close(() => startLesson(id)) }, "Lernen"), h("button", { class: "btn ghost", type: "button", onclick: close(() => test(id)) }, "Kann ich schon")],
+          : [h("button", { class: "btn", type: "button", onclick: close(() => startLesson(id)) }, "Lernen"), h("button", { class: "btn ghost", type: "button", onclick: close(() => test(id)) }, "Kann ich schon (6 Fragen)")],
       ),
     ),
   );

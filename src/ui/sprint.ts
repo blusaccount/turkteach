@@ -17,14 +17,14 @@ interface Mode {
   form: NounForm;
 }
 const MODES: Mode[] = [
-  { id: "two", name: "-ler oder -lar", sub: "Zwei Vokale", options: ["ler", "lar"], form: { plural: true } },
-  { id: "dt", name: "-de, -da, -te, -ta", sub: "Vokal und hart/weich", options: ["de", "da", "te", "ta"], form: { case: "loc" } },
-  { id: "four", name: "-im, -ım, -um, -üm", sub: "Vier Vokale: mein …", options: ["im", "ım", "um", "üm"], form: { poss: 0 } },
+  { id: "two", name: "-ler oder -lar", sub: "Mehrzahl", options: ["ler", "lar"], form: { plural: true } },
+  { id: "dt", name: "-de, -da, -te, -ta", sub: "Wo? Vokal, dazu d oder t", options: ["de", "da", "te", "ta"], form: { case: "loc" } },
+  { id: "four", name: "-im, -ım, -um, -üm", sub: "mein …, vier Vokale", options: ["im", "ım", "um", "üm"], form: { poss: 0 } },
 ];
 const SECONDS = 60;
 
 export function sprintMenu() {
-  const d = sheet("Harmonie-Sprint",
+  const d = sheet("Vokal-Sprint",
     h("p", { class: "muted" }, "60 Sekunden. Welche Endung passt?"),
     h("div", { class: "col" }, MODES.map((m) =>
       h("button", { class: "strip", type: "button", onclick: () => { d.close(); run(m); } }, h("span", {}, h("b", { lang: "tr" }, m.name), h("small", {}, m.sub)), h("em", {}, app.S.skills.best[m.id] ? `Rekord ${app.S.skills.best[m.id]}` : "Neu")))),
@@ -117,7 +117,7 @@ function run(m: Mode) {
       h("div", { class: "end-art score" }, h("b", {}, String(score))),
       h("h1", {}, score > old ? "Neuer Rekord!" : "Super!"),
       h("p", { class: "muted" }, `${hits} von ${n} richtig, längste Serie ${best}${old && score <= old ? `, Rekord ${old}` : ""}`),
-      h("div", { class: "col" }, h("button", { class: "btn", type: "button", onclick: () => run(m) }, "Noch mal"), h("button", { class: "btn ghost", type: "button", onclick: cheat }, "Spickzettel"), h("button", { class: "btn ghost", type: "button", onclick: () => go() }, "Zurück an den Tisch")),
+      h("div", { class: "col" }, h("button", { class: "btn", type: "button", onclick: () => run(m) }, "Noch mal"), h("button", { class: "btn ghost", type: "button", onclick: cheat }, "Spickzettel"), h("button", { class: "btn ghost", type: "button", onclick: () => go() }, "Fertig")),
     );
   }
   draw();

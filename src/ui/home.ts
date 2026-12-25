@@ -97,7 +97,7 @@ function view(): HTMLElement {
       S.profile.pending && h("button", { type: "button", class: "strip dream", onclick: () => go("dreams") }, icon("moon", 26), h("span", {}, h("b", {}, "Ich habe von deinem Türkisch geträumt"), h("small", {}, "Schau dir die Vorschläge an")), icon("next", 20)),
       !S.profile.about.at && h("button", { type: "button", class: "strip", onclick: aboutSheet }, icon("heart", 26), h("span", {}, h("b", {}, "Erzähl mir von euch"), h("small", {}, "Dann kommen eure Namen in den Übungen vor")), icon("next", 20)),
       slip && slip.n >= 2 && h("button", { type: "button", class: "strip", onclick: () => play(focusRound(slip.step, slip.err), { kind: "focus" }) },
-        h("span", { class: "strip-dish" }, dish(slip.step)), h("span", {}, h("b", {}, `${ERR_DE[slip.err]} wackelt`), h("small", {}, `${slip.n}× bei „${stepOf(slip.step)!.title}“`)), icon("next", 20)),
+        h("span", { class: "strip-dish" }, dish(slip.step)), h("span", {}, h("b", {}, `Wackelt: ${ERR_DE[slip.err]}`), h("small", {}, `${slip.n}× bei „${stepOf(slip.step)!.title}“`)), icon("next", 20)),
       h("div", { class: "tiles" },
         h("button", { type: "button", class: "tilebtn t-saffron", onclick: sprintMenu }, h("span", { class: "demo", lang: "tr", "aria-hidden": "true" }, h("i", {}, "ler"), h("i", {}, "lar"), h("em", {}, "?")), h("b", {}, "Sprint"), h("small", {}, "60 Sekunden")),
         h("button", { type: "button", class: "tilebtn t-night", onclick: () => xrayView() }, h("span", { class: "demo", lang: "tr", "aria-hidden": "true" }, block("gel", "stem"), block("iyor", "tense"), block("um", "person")), h("b", {}, "Satz-Röntgen"), h("small", {}, "Nachrichten verstehen"))),

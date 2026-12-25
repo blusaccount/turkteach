@@ -68,7 +68,7 @@ To publish a new version, build and publish `dist/artifact.html` to the same art
 
 - `src/tr/` Turkish: word forms and their reasons (`morph`), vocabulary for exercises (`lexicon`), checking and diagnosing answers (`check`)
 - `src/content/` the 16 steps, cards, chat scenes and coffee fortunes
-- `src/learn/` memory model (`fsrs`), exercise generator (`exercises`), putting rounds together (`session`)
+- `src/learn/` memory model (`fsrs`), exercise generator (`exercises`), putting rounds together (`session`), explaining a wrong answer in plain German (`why`)
 - `src/state.ts` what is remembered, and applying or measuring dreams
 - `src/store.ts` loading, saving and carrying over the first version's data
 - `src/ai.ts` everything that asks Claude, and the checks on what comes back

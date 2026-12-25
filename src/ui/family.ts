@@ -92,7 +92,7 @@ function openChat(scene: Scenario) {
     const el = h("details", { class: "fix" }, h("summary", {}, icon("bulb", 18), h("span", { lang: "tr" }, c.better)),
       h("p", {}, c.why), note,
       h("div", { class: "msgbar" },
-        h("button", { type: "button", class: "link", onclick: () => toast(addCard({ tr: c.better, de: c.why, topic: "Aus Gesprächen" }, "chat") ? "Zu den Karten gelegt" : "Gibt es schon") }, "Merken"),
+        h("button", { type: "button", class: "link", onclick: () => toast(addCard({ tr: c.better, de: c.de ?? c.why, note: c.de && c.why, topic: "Aus Gesprächen" }, "chat") ? "Zu den Karten gelegt" : "Gibt es schon") }, "Merken"),
         h("button", { type: "button", class: "link", onclick: async (e: Event) => {
           const b = e.currentTarget as HTMLButtonElement;
           b.disabled = true;

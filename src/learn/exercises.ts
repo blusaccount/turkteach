@@ -3,7 +3,7 @@
 
 import { ask, be, noun, notBe, textOf, verb, verbQuestion, type Person, type Rule, type Seg, type Word } from "../tr/morph";
 import {
-  ADJS, bin, dative, DEN, EINEN, FOLKS, germanAsk, germanVerb, mein, NOUNS, nounOf, PLACES, SUBJ, VERBS, verbOf,
+  ADJS, bin, dative, DEN, EINEN, FOLKS, germanAsk, germanVerb, mein, NOUNS, nounOf, owned, PLACES, SUBJ, VERBS, verbOf,
   type Noun, type Verb,
 } from "../tr/lexicon";
 import { distractors, type ErrId } from "../tr/check";
@@ -89,11 +89,15 @@ const OBJECTS: [string, string[], (de: string, n: Noun) => string][] = [
   ["görmek", ["ev", "çocuk", "köpek", "kedi", "araba", "ağaç", "komşu", "telefon", "anahtar", "çiçek"], (d) => `Ich sehe ${d}.`],
   ["almak", ["kitap", "tabak", "bardak", "kaşık", "hediye", "telefon", "anahtar", "çiçek", "elma", "yumurta"], (d) => `Ich nehme ${d}.`],
   ["okumak", ["kitap", "mesaj"], (d) => `Ich lese ${d}.`],
-  ["beklemek", ["misafir", "arkadaş", "çocuk", "komşu", "kuzen"], (d) => `Ich warte auf ${d}.`],
+  ["beklemek", ["misafir", "arkadaş", "komşu", "kuzen"], (d) => `Ich warte auf ${d}.`],
 ];
 const WEAK_N = new Set(["komşu"]); // den Nachbarn
 
 const ASKABLE = new Set(["gelmek", "beklemek", "yazmak", "konuşmak", "içmek", "yardım etmek", "başlamak", "okumak", "pişirmek"]);
+/** Offered to a guest rather than asked of them: "Möchten Sie Tee trinken?" */
+const OFFER = new Set(["içmek", "almak"]);
+/** "sitzen" sounds odd as a request; German says "sich setzen". */
+const SIT = { lets: "Lass uns hinsetzen!", shall: "Soll ich mich hinsetzen?", please: "Bitte setzen Sie sich!", not: "Setz dich nicht!" };
 const HABIT = new Set(["gelmek", "gitmek", "okumak", "yazmak", "konuşmak", "çalışmak", "uyumak", "öğrenmek", "yemek", "içmek", "pişirmek", "oynamak", "gülmek", "yardım etmek"]);
 
 /** One generator per step. `r` is a random source so tests can be repeatable. */
@@ -116,7 +120,7 @@ const MAKE: Record<StepId, (r: Rand) => Target> = {
     const x = pickOf(ADJS, r);
     const p = pickOf([0, 0, 1, 3, 4] as Person[], r);
     if (r() < 0.5)
-      return mk("not", `${capDe(SUBJ[p])} ${bin(p)} ${/^[A-Z]/.test(x.de) ? "kein/e" : "nicht"} ${adjDe(x, p)}.`, `${BEN[p]} ${x.text} `, ".", "değil", notBe(p), ([0, 1, 3, 4] as Person[]).filter((q) => q !== p).map((q) => notBe(q).text));
+      return mk("not", `${capDe(SUBJ[p])} ${bin(p)} ${x.not ? x.not[p === 3 ? 1 : 0] : `nicht ${x.de}`}.`, `${BEN[p]} ${x.text} `, ".", "değil", notBe(p), ([0, 1, 3, 4] as Person[]).filter((q) => q !== p).map((q) => notBe(q).text));
     const q = pickOf([1, 1, 4, 2] as Person[], r);
     return mk("not", q === 2 ? `Ist er/sie ${x.de}?` : `${capDe(bin(q))} ${SUBJ[q]} ${x.de}?`, `${BEN[q]} ${x.text} `, "?", "mi", ask(x.text, q));
   },
@@ -139,7 +143,7 @@ const MAKE: Record<StepId, (r: Rand) => Target> = {
     const to = r() < 0.5;
     const all = { dat: noun(x, { case: "dat" }), loc: noun(x, { case: "loc" }), abl: noun(x, { case: "abl" }) };
     return to
-      ? mk("from", `Ich gehe ${x.wohin}.`, "Ben ", " gidiyorum.", x.text, all.dat, [all.loc.text, all.abl.text])
+      ? mk("from", `Ich ${x.proper ? "fahre" : "gehe"} ${x.wohin}.`, "Ben ", " gidiyorum.", x.text, all.dat, [all.loc.text, all.abl.text])
       : mk("from", `Ich komme ${x.woher}.`, "Ben ", " geliyorum.", x.text, all.abl, [all.loc.text, all.dat.text]);
   },
   now(r) {
@@ -166,7 +170,7 @@ const MAKE: Record<StepId, (r: Rand) => Target> = {
   of(r) {
     const f = pickOf(FOLKS.filter((q) => q.tr !== "çocuklar"), r);
     const x = pickOf(["ev", "araba", "telefon", "kedi", "köpek", "kitap", "anahtar", "tabak"].map(nounOf), r);
-    const cue = `${capDe({ m: "der", f: "die", n: "das" }[x.g])} ${x.de} von ${dative(f.de)}`;
+    const cue = capDe(owned(x, f.de));
     const owner = noun({ ...f.stem, text: cap(f.stem.text) }, { case: "gen" });
     const thing = noun(x, { poss: 2 });
     return r() < 0.5
@@ -196,7 +200,7 @@ const MAKE: Record<StepId, (r: Rand) => Target> = {
     if (r() < 0.45) {
       const x = pickOf([...SOLO.filter((v) => ASKABLE.has(v.inf)), verbOf("almak")], r);
       const p = pickOf([1, 4, 4] as Person[], r);
-      const cue = ["Würde" + (p === 1 ? "st du" : "n Sie"), x.with?.[1], x.de].filter(Boolean).join(" ") + "?";
+      const cue = [(OFFER.has(x.inf) ? "Möchte" : "Würde") + (p === 1 ? "st du" : "n Sie"), x.with?.[1], x.de].filter(Boolean).join(" ") + "?";
       return mk("polite", cue, cap(withObj(x)), "?", x.inf, { segs: verbQuestion(x.inf, "ir", p), rules: verb(x.inf, { tense: "ir", p: 2 }).rules });
     }
     const x = pickOf(SOLO.filter((v) => HABIT.has(v.inf)), r);
@@ -210,20 +214,21 @@ const MAKE: Record<StepId, (r: Rand) => Target> = {
     const q = r();
     const obj = x.with?.[1] ? x.with[1] + " " : "";
     const tail = x.tail ? " " + x.tail : "";
-    if (q < 0.35) return mk("lets", `Lass uns ${obj}${x.de}!`, "Hadi " + withObj(x), "!", x.inf, verb(x.inf, { tense: "eyim", p: 3 }), [verb(x.inf, { tense: "eyim", p: 0 }).text]);
-    if (q < 0.6) return mk("lets", `Soll ich ${obj}${x.de}?`, cap(withObj(x)), "?", x.inf, { segs: verbQuestion(x.inf, "eyim", 0), rules: verb(x.inf, { tense: "eyim", p: 0 }).rules });
-    if (q < 0.8) return mk("lets", `Bitte ${x.pres[3]} Sie${obj ? " " + obj.trim() : ""}${tail}!`, "Lütfen " + withObj(x), "!", x.inf, verb(x.inf, { tense: "in", p: 4 }), [verb(x.inf, { tense: "in", p: 1 }).text]);
-    return mk("lets", `${capDe(x.imp)} ${x.with?.[2] ?? "nicht"}${tail}! (zu dir)`, cap(withObj(x)), "!", x.inf, verb(x.inf, { tense: "in", p: 1, neg: true }), [verb(x.inf, { tense: "in", p: 4, neg: true }).text]);
+    const sit = x.inf === "oturmak" ? SIT : null;
+    if (q < 0.35) return mk("lets", sit?.lets ?? `Lass uns ${obj}${x.de}!`, "Hadi " + withObj(x), "!", x.inf, verb(x.inf, { tense: "eyim", p: 3 }), [verb(x.inf, { tense: "eyim", p: 0 }).text]);
+    if (q < 0.6) return mk("lets", sit?.shall ?? `Soll ich ${obj}${x.de}?`, cap(withObj(x)), "?", x.inf, { segs: verbQuestion(x.inf, "eyim", 0), rules: verb(x.inf, { tense: "eyim", p: 0 }).rules });
+    if (q < 0.8) return mk("lets", sit?.please ?? `Bitte ${x.pres[3]} Sie${obj ? " " + obj.trim() : ""}${tail}!`, "Lütfen " + withObj(x), "!", x.inf, verb(x.inf, { tense: "in", p: 4 }), [verb(x.inf, { tense: "in", p: 1 }).text]);
+    return mk("lets", sit?.not ?? `${capDe(x.imp)} ${x.with?.[2] ?? "nicht"}${tail}!`, cap(withObj(x)), "!", x.inf, verb(x.inf, { tense: "in", p: 1, neg: true }), [verb(x.inf, { tense: "in", p: 4, neg: true }).text]);
   },
   hearsay(r) {
     const x = pickOf(SOLO, r);
-    const p = pickOf([2, 2, 2, 5] as Person[], r);
-    return verbTarget("hearsay", x, "mis", p, r() < 0.2);
+    // Not "onlar": both gelmiş and gelmişler are right there.
+    return verbTarget("hearsay", x, "mis", 2, r() < 0.2);
   },
   talk(r) {
     const [said, written, de] = pickOf(SPOKEN, r);
     const more = shuffle(SPOKEN.filter((s) => s[1] !== written), r).slice(0, 2).map((s) => s[1]);
-    return mk("talk", `„${said}“ (${de}) ausgeschrieben`, "", "", said, { segs: [{ t: written, role: "stem" }], rules: [] }, more);
+    return mk("talk", `„${said}“ (${de})`, "", "", said, { segs: [{ t: written, role: "stem" }], rules: [] }, more);
   },
 };
 
@@ -316,7 +321,7 @@ export function makePicture(step: StepId, r: Rand = Math.random): Exercise | nul
   };
   const tea = (states: ("di" | "iyor" | "ecek" | "ir")[], ask = states) => {
     const all = {
-      di: [verb("içmek", { tense: "di", p: 0 }).text, "ich habe getrunken", "Leeres Glas, schon vorbei: -di."],
+      di: [verb("içmek", { tense: "di", p: 0 }).text, "ich habe getrunken", "Leeres Glas, schon vorbei: -ti."],
       iyor: [verb("içmek", { tense: "iyor", p: 0 }).text, "ich trinke gerade", "Das Glas wird gerade leer: -iyor."],
       ecek: [verb("içmek", { tense: "ecek", p: 0 }).text, "ich werde trinken", "Das volle Glas wartet noch: -ecek."],
       ir: [verb("içmek", { tense: "ir", p: 0 }).text, "ich trinke immer, gern", "Jeden Tag ein Glas: -er."],
@@ -329,10 +334,11 @@ export function makePicture(step: StepId, r: Rand = Math.random): Exercise | nul
     case "from": {
       const sign = pickOf(SIGNS, r);
       const x = PLACES.find((p) => p.text === sign)!;
+      const end = (c: "loc" | "dat" | "abl") => noun(x, { case: c }).segs.at(-1)!.t;
       const forms: [string, string, string][] = [
-        [noun(x, { case: "loc" }).text, x.wo, "Drinnen, ohne Weg: -de."],
-        [noun(x, { case: "dat" }).text, x.wohin, "Der Pfeil geht hinein: -e."],
-        [noun(x, { case: "abl" }).text, x.woher, "Der Pfeil kommt heraus: -den."],
+        [noun(x, { case: "loc" }).text, x.wo, `Drinnen, ohne Weg: -${end("loc")}.`],
+        [noun(x, { case: "dat" }).text, x.wohin, `Der Pfeil geht hinein: -${end("dat")}.`],
+        [noun(x, { case: "abl" }).text, x.woher, `Der Pfeil kommt heraus: -${end("abl")}.`],
       ];
       const at = step === "where" ? 0 : Math.floor(r() * 3);
       return of({ art: "place", state: ["de", "e", "den"][at], sign: x.text }, forms, at);

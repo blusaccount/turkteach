@@ -80,7 +80,7 @@ function view(): HTMLElement {
 
   const results = h("ul", { class: "cardlist" });
   const grid = h("div", { class: "topics" }, TOPICS.map((t, i) => tile(t.id, t.icon, i)), extra.map((t, i) => tile(t, "spark", TOPICS.length + i)));
-  const search = h("input", { id: "search", class: "field", type: "search", placeholder: "Suchen, Türkisch oder Deutsch", "aria-label": "Karten suchen" });
+  const search = h("input", { id: "search", class: "field", type: "search", placeholder: "Türkisch oder Deutsch suchen", "aria-label": "Karten suchen" });
   search.addEventListener("input", () => {
     const q = fold(search.value.trim().toLocaleLowerCase("tr"));
     grid.hidden = !!q;
@@ -93,7 +93,7 @@ function view(): HTMLElement {
       h("button", { class: "deck", type: "button", onclick: () => practise() },
         h("span", { class: "deck-card" }, top ? h("b", { lang: "tr" }, top.tr.split(" / ")[0]) : h("b", {}, "Alles geschafft!"), h("span", { class: "btn" }, due ? `${Math.min(12, due)} wiederholen` : top ? "Neue Wörter" : "Auffrischen"))),
       h("div", { class: "stock" }, h("div", { class: "stockbar", "aria-hidden": "true" }, h("i", { class: "known", style: part(known) }), h("i", { style: part(Math.max(0, seen - known)) })),
-        h("p", {}, h("span", {}, `${known} sitzen`), h("span", {}, `${Math.max(0, seen - known)} in Arbeit`), h("span", {}, `${cards.length - Math.max(seen, known)} neu`)))),
+        h("p", {}, h("span", {}, `${known} ${known === 1 ? "sitzt" : "sitzen"}`), h("span", {}, `${Math.max(0, seen - known)} in Arbeit`), h("span", {}, `${cards.length - Math.max(seen, known)} neu`)))),
     h("div", { class: "below" }, search, results, grid)));
 }
 room("words", view);
