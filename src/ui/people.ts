@@ -28,7 +28,7 @@ const DRAW: Record<Person, string> = {
 
 export const portrait = (p: Person) => svg(`<svg viewBox="0 0 100 100">${DRAW[p]}</svg>`, "person");
 
-export const NAME_TR: Record<Person, string> = { sevgili: "Sevgilim", anne: "Anne", baba: "Baba", babaanne: "Babaanne", teyze: "Teyze", bakkal: "Bakkal amca" };
+export const NAME: Record<Person, string> = { sevgili: "Deine Freundin", anne: "Mutter", baba: "Vater", babaanne: "Oma", teyze: "Tante", bakkal: "Ladenbesitzer" };
 
 /** Who you are writing with. Dreamt scenes only describe the person, so the words decide. */
 export function personOf(s: Scenario): Person {

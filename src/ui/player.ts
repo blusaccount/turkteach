@@ -41,7 +41,7 @@ interface Outcome {
   about: string;
 }
 
-const PRAISE = ["Aferin!", "Süper!", "Harika!", "Çok iyi!", "Bravo!", "Helal olsun!", "İşte bu!", "Mükemmel!"];
+const PRAISE = ["Super!", "Genau!", "Richtig!", "Sehr gut!", "Bravo!", "Stark!", "Sitzt!", "Perfekt!"];
 const LETTERS = ["ç", "ğ", "ı", "ö", "ş", "ü"];
 const pick = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
