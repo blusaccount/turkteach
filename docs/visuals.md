@@ -41,3 +41,5 @@ The same few things come back in every lesson, so a new ending only adds one new
 - **After a mistake** (`src/ui/scenes/why.ts`): a sound slip shows the rule at the letter that broke, a wrong case shows what was said next to what was meant.
 
 With "reduce motion" switched on, every picture jumps to its last frame, which is drawn to be readable on its own.
+
+Language: labels that only orient (gestern, jetzt, morgen) are German. Turkish appears in a picture only where it is what the step teaches, such as ben, sen, biz.
