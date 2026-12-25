@@ -1,9 +1,10 @@
-// The table. Sixteen dishes, one per grammar step; the button in the middle starts today's mix.
+// The table. One course of four dishes at a time, one dish per grammar step; the big button starts today's mix.
 
 import { app, go, room } from "../app";
 import { COURSES, COURSES_DE, stepOf, STEPS, type StepId } from "../content/steps";
+import { block } from "./blocks";
 import { dailyRound, grammarMix } from "../learn/session";
-import { dueCards, fill, isCold, learnedSteps, nextStep, topSlips, week } from "../state";
+import { fill, isCold, learnedSteps, nextStep, topSlips, week } from "../state";
 import { ERR_DE } from "../tr/check";
 import { cloth, dish, steam, teaGlass } from "./art";
 import { h, icon, iconBtn } from "./dom";
@@ -20,38 +21,57 @@ const greeting = () => {
 
 const DAY_DE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
-function plate(id: StepId, i: number, next: StepId | null): HTMLElement {
+/** Which course lies on the table. Moves on by itself when the next lesson changes. */
+let shown = { course: -1, next: "" as string };
+
+function plate(id: StepId, next: StepId | null): HTMLElement {
   const s = stepOf(id)!;
   const k = app.S.skills.steps[id];
-  const outer = i < 11;
-  const a = (outer ? (i / 11) * 360 : ((i - 11) / 5) * 360 + 18) - 90;
-  const r = outer ? 40.8 : 22;
-  const x = 50 + Math.cos((a * Math.PI) / 180) * r;
-  const y = 50 + Math.sin((a * Math.PI) / 180) * r;
   const learned = !!k?.learned;
   const cold = isCold(k);
   const f = fill(k);
   return h("button", {
-    type: "button", class: `plate ${learned ? "served" : "raw"} ${id === next ? "next" : ""} ${cold ? "cold" : ""}`,
-    style: `left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;--f:${f}`,
-    "aria-label": `${s.dish}: ${s.title}. ${learned ? (cold ? "Wird kalt, aufwärmen" : `Zu ${Math.round(f * 100)} Prozent gefestigt`) : id === next ? "Als Nächstes dran" : "Noch nicht gelernt"}`,
+    type: "button", class: `plate ${learned ? "served" : "raw"} ${id === next ? "next" : ""} ${cold ? "cold" : ""}`, style: `--f:${f}`,
+    "aria-label": `${s.title}, ${s.dish}. ${learned ? (cold ? "Wird kalt, aufwärmen" : `Zu ${Math.round(f * 100)} Prozent gefestigt`) : id === next ? "Als Nächstes dran" : "Noch nicht gelernt"}`,
     onclick: () => stepSheet(id),
-  }, learned && !cold && steam(), h("span", { class: "ringed" }, dish(id)), h("span", { class: "tag", lang: "tr" }, s.tag));
+  },
+    h("span", { class: "ringed" }, learned && !cold && steam(), dish(id), h("span", { class: "tag", lang: "tr" }, s.tag)),
+    h("b", {}, s.title),
+    (cold || id === next) && h("small", {}, cold ? "wird kalt" : "als Nächstes"));
+}
+
+/** Four courses side by side; swipe or tap. The cloth takes the colour of the course. */
+function courses(next: StepId | null): { tabs: HTMLElement; table: HTMLElement; paint: (el: HTMLElement) => void } {
+  if (shown.course < 0 || shown.next !== (next ?? "")) shown = { course: next ? stepOf(next)!.course : COURSES.length - 1, next: next ?? "" };
+  let owner: HTMLElement | null = null;
+  const tabs = COURSES.map((c, i) => h("button", { type: "button", "aria-label": `${c}, ${COURSES_DE[i]}`, onclick: () => slide(i) }, h("span", { lang: "tr" }, c),
+    h("span", { class: "pips", "aria-hidden": "true" }, STEPS.filter((s) => s.course === i).map((s) => h("i", { class: app.S.skills.steps[s.id]?.learned ? "on" : "" })))));
+  const slides = COURSES.map((c, i) => h("div", { class: "slide", role: "group", "aria-label": c }, STEPS.filter((s) => s.course === i).map((s) => plate(s.id, next))));
+  const table = h("div", { class: "table" }, slides);
+  const mark = (i: number) => {
+    shown.course = i;
+    if (owner) owner.dataset.course = String(i);
+    tabs.forEach((t, j) => t.setAttribute("aria-pressed", String(i === j)));
+    slides.forEach((x, j) => (x.inert = i !== j));
+  };
+  const slide = (i: number, smooth = true) => {
+    mark(i);
+    table.scrollTo({ left: i * table.clientWidth, behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
+  };
+  // Only a finished swipe changes the course, so tapping a far tab doesn't flash through the colours.
+  let rest = 0;
+  table.addEventListener("scroll", () => {
+    clearTimeout(rest);
+    rest = window.setTimeout(() => table.clientWidth && mark(Math.round(table.scrollLeft / table.clientWidth)), 90);
+  }, { passive: true });
+  // The width is only known once it is on the page, and changes when the window does.
+  new ResizeObserver(() => slide(shown.course, false)).observe(table);
+  return { tabs: h("div", { class: "courses", role: "group", "aria-label": "Gänge" }, tabs), table, paint: (el) => { owner = el; mark(shown.course); } };
 }
 
 export function startDaily() {
   if (!learnedSteps(app.S.skills).length) return startLesson(STEPS[0].id);
   play(dailyRound(app.S), { kind: "daily" });
-}
-
-function menu(): HTMLElement {
-  return h("section", { class: "menu" }, h("h2", {}, "Speisekarte"),
-    COURSES.map((c, ci) => h("div", { class: "course" }, h("h3", { lang: "tr" }, c, h("small", { lang: "de" }, COURSES_DE[ci])),
-      h("ul", {}, STEPS.filter((s) => s.course === ci).map((s) => {
-        const k = app.S.skills.steps[s.id];
-        return h("li", {}, h("button", { type: "button", onclick: () => stepSheet(s.id) }, dish(s.id), h("span", { class: "mt" }, h("b", {}, s.title), h("small", { lang: "tr" }, s.tag)), h("span", { class: "mini", "aria-hidden": "true" }, h("i", { style: `width:${Math.round(fill(k) * 100)}%` }))));
-      })))),
-  );
 }
 
 function view(): HTMLElement {
@@ -60,32 +80,25 @@ function view(): HTMLElement {
   const name = S.profile.learnerName;
   const none = !learnedSteps(S.skills).length;
   const slip = topSlips(S.log)[0];
-  const cold = STEPS.filter((s) => isCold(S.skills.steps[s.id])).length;
-  const due = dueCards(S.cards).length;
+  const days = week(S.skills);
+  const { tabs, table, paint } = courses(next);
 
-  const tile = (ic: string, title: string, sub: string, f: () => void, cls = "") =>
-    h("button", { type: "button", class: `tilebtn ${cls}`, onclick: f }, icon(ic, 26), h("b", {}, title), h("small", {}, sub));
+  const cover = h("section", { class: "cloth" }, cloth(),
+    h("header", { class: "top" }, h("h1", { lang: "tr" }, greeting() + (name ? `, ${name}` : "")), iconBtn("gear", "Einstellungen", settings)),
+    h("div", { class: "week", role: "img", "aria-label": `Diese Woche an ${days.filter((d) => d.n).length} Tagen geübt` },
+      days.map((d, i) => h("div", { class: `day ${d.today ? "today" : ""} ${d.future ? "future" : ""}` }, teaGlass(Math.min(1, d.n / 12)), h("small", {}, DAY_DE[i])))),
+    tabs, table,
+    h("button", { type: "button", class: "hadi", onclick: startDaily }, h("b", { lang: "tr" }, "Hadi!"), h("span", {}, none ? "Erste Lektion" : "10 Minuten gemischt"), icon("next", 24)));
+  paint(cover);
 
-  return h("div", { class: "home" },
-    h("section", { class: "cloth" }, cloth(),
-      h("header", { class: "top" }, h("h1", { lang: "tr" }, greeting() + (name ? `, ${name}` : "")), iconBtn("gear", "Einstellungen", settings)),
-      h("div", { class: "week", role: "img", "aria-label": `Diese Woche an ${week(S.skills).filter((d) => d.n).length} Tagen geübt` },
-        week(S.skills).map((d, i) => h("div", { class: `day ${d.today ? "today" : ""} ${d.future ? "future" : ""}` }, teaGlass(Math.min(1, d.n / 12)), h("small", {}, DAY_DE[i])))),
-      h("div", { class: "table" },
-        STEPS.map((s, i) => plate(s.id, i, next)),
-        h("button", { type: "button", class: "center", "aria-label": none ? "Mit der ersten Lektion anfangen" : "Tagesrunde starten, etwa zehn Minuten", onclick: startDaily }, h("b", { lang: "tr" }, "Hadi!"), h("small", {}, none ? "Los geht’s" : "10 Min."))),
-    ),
+  return h("div", { class: "home" }, cover,
     h("div", { class: "below" },
       S.profile.pending && h("button", { type: "button", class: "strip dream", onclick: () => go("dreams") }, icon("moon", 26), h("span", {}, h("b", {}, "Ich habe von deinem Türkisch geträumt"), h("small", {}, "Schau dir die Vorschläge an")), icon("next", 20)),
       slip && slip.n >= 2 && h("button", { type: "button", class: "strip", onclick: () => play(grammarMix({ ...S, skills: { ...S.skills, steps: { [slip.step]: { ...S.skills.steps[slip.step]!, learned: 1 } } } }, 7), { kind: "focus" }) },
-        icon("bolt", 26), h("span", {}, h("b", {}, `Wackelt: ${ERR_DE[slip.err]}`), h("small", {}, `${slip.n}× bei „${stepOf(slip.step)!.title}“, jetzt gezielt üben`)), icon("next", 20)),
+        h("span", { class: "strip-dish" }, dish(slip.step)), h("span", {}, h("b", {}, `${ERR_DE[slip.err]} wackelt`), h("small", {}, `${slip.n}× bei „${stepOf(slip.step)!.title}“`)), icon("next", 20)),
       h("div", { class: "tiles" },
-        tile("bolt", "Sprint", "60 Sekunden Harmonie", sprintMenu, "t-saffron"),
-        tile("lens", "Satz-Röntgen", "Ihre Nachricht verstehen", () => xrayView(), "t-teal"),
-        tile("cards", "Wörter", due ? `${due} warten auf dich` : "Neue Karten", () => go("words"), "t-blue"),
-        tile("chat", "Familie", "Schreib mit ihnen", () => go("family"), "t-red")),
-      cold > 0 && h("p", { class: "muted center" }, cold === 1 ? "Ein Gericht wird kalt. „Hadi!“ wärmt es auf." : `${cold} Gerichte werden kalt. „Hadi!“ wärmt sie auf.`),
-      menu(),
+        h("button", { type: "button", class: "tilebtn t-saffron", onclick: sprintMenu }, h("span", { class: "demo", lang: "tr", "aria-hidden": "true" }, h("i", {}, "ler"), h("i", {}, "lar"), h("em", {}, "?")), h("b", {}, "Sprint"), h("small", {}, "60 Sekunden")),
+        h("button", { type: "button", class: "tilebtn t-night", onclick: () => xrayView() }, h("span", { class: "demo", lang: "tr", "aria-hidden": "true" }, block("gel", "stem"), block("iyor", "tense"), block("um", "person")), h("b", {}, "Satz-Röntgen"), h("small", {}, "Nachrichten verstehen"))),
     ),
   );
 }

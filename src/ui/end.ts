@@ -55,7 +55,7 @@ export function endScreen(r: RoundResult, o: RoundOpts) {
   const focus = (): Item[] => (slip ? grammarMix({ ...app.S, skills: { ...app.S.skills, steps: { [slip.m.step!]: { ...app.S.skills.steps[slip.m.step!]!, learned: 1 } } } }, 6) : []);
 
   stage("end",
-    h("div", { class: "end-art" }, step ? [passed && steam(), dish(step.id)] : teaGlass(Math.min(1, today / 12), "pour")),
+    h("div", { class: "end-art", "data-course": step ? String(step.course) : null }, step ? [passed && steam(), dish(step.id)] : teaGlass(Math.min(1, today / 12), "pour")),
     h("h1", { lang: "tr" }, title),
     h("p", { class: "muted" }, `${r.right} von ${r.total} richtig${r.bestStreak >= 5 ? `, ${r.bestStreak} am Stück` : ""}`),
     lines.length ? h("ul", { class: "gains" }, lines) : "",

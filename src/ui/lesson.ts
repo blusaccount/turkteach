@@ -101,7 +101,7 @@ export function stepSheet(id: StepId) {
     f();
   };
   const d = sheet(s.dish,
-    h("div", { class: "stepsheet" },
+    h("div", { class: "stepsheet", "data-course": String(s.course) },
       h("div", { class: "plate-big" }, learned && !isCold(k) && steam(), dish(id)),
       h("h3", {}, s.title),
       h("p", { class: "muted" }, `${learned ? "Du kannst" : "Danach kannst du"} ${s.can}.`),

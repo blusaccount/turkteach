@@ -4,7 +4,7 @@ import { loadPlatform, type Platform } from "./platform";
 import { loadState, openStore, packDeck, trimLog, type Store } from "./store";
 import type { AppState, Card } from "./state";
 import { cardId } from "./content/phrases";
-import { dayKey } from "./state";
+import { dayKey, dueCards } from "./state";
 import { freshMemo } from "./learn/fsrs";
 import { h, icon, iconBtn, type Child } from "./ui/dom";
 
@@ -75,14 +75,15 @@ const TABS: [Tab, string, string][] = [
 
 export function go(t: Tab = app.tab ?? "table") {
   app.tab = t;
-  const badge = t !== "dreams" && !!app.S.profile.pending;
+  const dreamt = t !== "dreams" && !!app.S.profile.pending;
+  const due = t !== "words" ? dueCards(app.S.cards).length : 0;
   root.replaceChildren(
     h("main", { class: `room room-${t}` }, rooms[t]()),
     h(
       "nav",
       { class: "tabbar", "aria-label": "Bereiche" },
       TABS.map(([id, label, ic]) =>
-        h("button", { type: "button", "aria-current": id === t ? "page" : null, class: id === "dreams" && badge ? "has-badge" : "", onclick: () => go(id) }, icon(ic, 24), h("span", {}, label)),
+        h("button", { type: "button", "aria-current": id === t ? "page" : null, onclick: () => go(id) }, h("span", { class: "tab-ic" }, icon(ic, 24), id === "dreams" && dreamt && h("i", { class: "badge" }), id === "words" && due > 0 && h("i", { class: "badge n", "aria-label": `${due} zu wiederholen` }, String(Math.min(due, 99)))), h("span", {}, label)),
       ),
     ),
   );
