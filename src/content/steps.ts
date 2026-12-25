@@ -15,7 +15,7 @@ export type Blocks = string;
 
 export type LessonCard =
   | { t: "look"; head: string; rows: [Blocks, string][] }
-  | { t: "quiz"; head: string; word: string; options: string[]; answer: number; why: string }
+  | { t: "quiz"; head: string; word: string; options: string[]; answer: number; why: string; /** Colour of the ending, if it is not the one of the step. */ role?: Role }
   | { t: "rule"; head: string; visual: "two" | "four" | "hard" | "soft" | "buffer" | "trio" | "persons" | "none"; text: string; rows?: [Blocks, string][] }
   | { t: "trap"; head: string; wrong: string; right: Blocks; text: string }
   | { t: "see"; vis: VisualId }
@@ -228,7 +228,7 @@ export const STEPS: Step[] = [
       { t: "see", vis: "ropes" },
       { t: "rule", head: "Beide bekommen einen Baustein", visual: "none", text: "Endet das Wort auf einen Vokal, kommt ein n oder s dazwischen: -nin und -si.", rows: [["Ayşe|'nin:case ev|i:poss", "Ayşes Haus"], ["annem|in:case telefon|u:poss", "das Handy meiner Mutter"], ["komşu|nun:case kedi|si:poss", "die Katze des Nachbarn"]] },
       { t: "trap", head: "Vergiss den zweiten Baustein nicht", wrong: "Ayşe'nin ev", right: "Ayşe|'nin:case ev|i:poss", text: "Im Deutschen reicht das s an Ayşe. Im Türkischen bekommt auch das Haus eine Endung." },
-      { t: "quiz", head: "Das Auto meines Vaters", word: "babamın araba", options: ["sı", "ı", "yı", "nın"], answer: 0, why: "araba endet auf einen Vokal, also mit s: arabası." },
+      { t: "quiz", head: "Das Auto meines Vaters", word: "babamın araba", options: ["sı", "ı", "yı", "nın"], answer: 0, why: "araba endet auf einen Vokal, also mit s: arabası.", role: "poss" },
       { t: "tip", text: "Feste Begriffe: nur hinten eine Endung", tr: "akşam yemeği, çay bardağı", de: "Abendessen, Teeglas" },
     ],
     sentences: [
