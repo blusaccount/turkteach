@@ -73,7 +73,7 @@ const rooms = {} as Record<Tab, () => HTMLElement>;
 export const room = (t: Tab, f: () => HTMLElement) => (rooms[t] = f);
 
 const TABS: [Tab, string, string][] = [
-  ["table", "Sofra", "table"],
+  ["table", "Lernen", "table"],
   ["words", "Wörter", "cards"],
   ["family", "Familie", "chat"],
   ["dreams", "Träume", "moon"],

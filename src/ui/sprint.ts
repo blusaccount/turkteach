@@ -115,7 +115,7 @@ function run(m: Mode) {
     if (quit) return go();
     stage("end",
       h("div", { class: "end-art score" }, h("b", {}, String(score))),
-      h("h1", { lang: "tr" }, score > old ? "Yeni rekor!" : "Süper!"),
+      h("h1", {}, score > old ? "Neuer Rekord!" : "Super!"),
       h("p", { class: "muted" }, `${hits} von ${n} richtig, längste Serie ${best}${old && score <= old ? `, Rekord ${old}` : ""}`),
       h("div", { class: "col" }, h("button", { class: "btn", type: "button", onclick: () => run(m) }, "Noch mal"), h("button", { class: "btn ghost", type: "button", onclick: cheat }, "Spickzettel"), h("button", { class: "btn ghost", type: "button", onclick: () => go() }, "Zurück an den Tisch")),
     );

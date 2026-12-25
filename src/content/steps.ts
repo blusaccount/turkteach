@@ -50,8 +50,7 @@ export interface Step {
   meanings?: Meaning[];
 }
 
-export const COURSES = ["Kahvaltı", "Meze", "Ana yemek", "Tatlı"];
-export const COURSES_DE = ["Frühstück", "Vorspeisen", "Hauptgang", "Nachtisch"];
+export const COURSES = ["Frühstück", "Vorspeisen", "Hauptgang", "Nachtisch"];
 
 export const STEPS: Step[] = [
   {

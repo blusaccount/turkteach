@@ -51,18 +51,18 @@ export function endScreen(r: RoundResult, o: RoundOpts) {
   if (newWords.length) lines.push(h("li", { class: "good", lang: "tr" }, newWords.slice(0, 4).join(", ")));
   if (slip) lines.push(h("li", { class: "wobble" }, h("span", {}, `Wackelt noch: ${slip.text}`), slip.m.said && h("small", { lang: "tr" }, h("s", {}, slip.m.said), " → ", slip.m.better)));
 
-  const title = o.kind === "step" || o.kind === "test" ? (passed ? `${step!.dish} ist serviert!` : "Noch nicht ganz durch") : r.right / Math.max(1, r.total) > 0.8 ? "Afiyet olsun!" : "Eline sağlık!";
+  const title = o.kind === "step" || o.kind === "test" ? (passed ? "Geschafft!" : "Noch nicht ganz durch") : r.right / Math.max(1, r.total) > 0.8 ? "Stark gemacht!" : "Gut gemacht!";
 
   stage("end",
     h("div", { class: "end-art", "data-course": step ? String(step.course) : null }, step ? [passed && steam(), dish(step.id)] : teaGlass(Math.min(1, today / 12), "pour")),
-    h("h1", { lang: "tr" }, title),
+    h("h1", {}, title),
     h("p", { class: "muted" }, `${r.right} von ${r.total} richtig${r.bestStreak >= 5 ? `, ${r.bestStreak} am Stück` : ""}`),
     lines.length ? h("ul", { class: "gains" }, lines) : "",
     o.kind === "daily" && fortune(),
     h("div", { class: "col" },
       slip && h("button", { class: "btn ghost", type: "button", onclick: () => play(focusRound(slip.m.step!, slip.m.err, 6), { kind: "focus" }) }, "Das Wackelige üben"),
       o.kind === "test" && !passed && step && h("button", { class: "btn", type: "button", onclick: () => startLesson(step.id) }, "Zur Lektion"),
-      nxt && (passed || o.kind === "daily") && h("button", { class: "btn ghost", type: "button", onclick: () => startLesson(nxt) }, `Nächster Gang: ${stepOf(nxt)!.title}`),
+      nxt && (passed || o.kind === "daily") && h("button", { class: "btn ghost", type: "button", onclick: () => startLesson(nxt) }, `Als Nächstes: ${stepOf(nxt)!.title}`),
       h("button", { class: "btn", type: "button", onclick: () => go() }, "Zurück an den Tisch"),
     ),
   );
