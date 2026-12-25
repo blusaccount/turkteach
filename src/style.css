@@ -553,3 +553,10 @@ summary::-webkit-details-marker { display: none; }
 @keyframes breathe { 50% { opacity: .55; } }
 @keyframes pour { from { transform: translateY(45px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; } .steam path { opacity: .6; } }
+
+/* Über euch */
+.about-form { gap: 16px; }
+.about-form h3 { margin-top: 8px; }
+.pickable { display: inline-flex; align-items: baseline; gap: 6px; border: 2px solid transparent; }
+.pickable small { font-size: 13px; }
+.pickable[aria-pressed="true"] { border-color: var(--blue); background: var(--bg); color: var(--blue); }
