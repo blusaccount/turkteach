@@ -6,7 +6,7 @@ import { shuffle } from "../../learn/exercises";
 import { vowelTrace } from "../../tr/check";
 import { HARD, lower, type Role } from "../../tr/morph";
 import { block, markup } from "../blocks";
-import { h, icon, svg, type Child } from "../dom";
+import { glue, h, icon, svg, type Child } from "../dom";
 import { SCENE } from "./art";
 
 // ------------------------------------------------------------------ scenes
@@ -148,7 +148,7 @@ export function visualCard(id: VisualId, unlock: () => void): VisualCard {
     const tr = ok ? (m.tr ?? x.tr) : m.show || !pic ? undefined : x.tr;
     const de = ok ? (m.de ?? x.de) : m.show || !pic ? undefined : x.de;
     say.className = `mv-say ${ok ? "ok" : "no"}`;
-    say.replaceChildren(icon(ok ? "check" : tr ? "undo" : "close", 24), h("div", {}, tr ? h("p", { lang: "tr" }, markup(tr)) : null, h("p", { class: "de" }, tr ? de : "Schau noch einmal hin."), ok && m.why ? h("p", { class: "why" }, m.why) : null));
+    say.replaceChildren(icon(ok ? "check" : tr ? "undo" : "close", 24), h("div", {}, tr ? h("p", { lang: "tr" }, markup(tr)) : null, h("p", { class: "de" }, tr ? de : "Schau noch einmal hin."), ok && m.why ? h("p", { class: "why" }, glue(m.why)) : null));
     if (ok && !solved) {
       solved = true;
       unlock();

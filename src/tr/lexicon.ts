@@ -126,7 +126,7 @@ export const ADJS: Adj[] = [
   a("mutlu", "glücklich"),
   a("aç", "hungrig"),
   a("tok", "satt"),
-  a("hazır", "fertig"),
+  a("hazır", "bereit"),
   a("hasta", "krank"),
   a("sakin", "ruhig"),
   a("memnun", "zufrieden"),

@@ -60,81 +60,81 @@ const TEA = {
   iyor: o("iyor", "-iyorum", "tense", "iç|iyor:tense|um:person", "ich trinke gerade"),
   miyor: o("miyor", "-miyorum", "neg", "iç|mi:neg|yor:tense|um:person", "ich trinke nicht"),
   ecek: o("ecek", "-eceğim", "tense", "iç|eceğ:tense|im:person", "ich werde trinken"),
-  ir: o("ir", "-erim", "tense", "iç|er:tense|im:person", "ich trinke immer, gern"),
+  ir: o("ir", "-erim", "tense", "iç|er:tense|im:person", "ich trinke das jeden Tag"),
 };
 
 export const VISUALS = {
   sky: {
-    art: "sky", head: "Tag oder Nacht?",
+    art: "sky", head: "Heller oder dunkler Vokal?",
     options: [o("e", "ler", "plural"), o("a", "lar", "plural")],
     missions: [
-      { ask: "Der letzte Vokal entscheidet", word: "göz", want: "e", tr: "göz|ler:plural", de: "Augen", why: "ö hat Punkte und ist hell." },
-      { ask: "Und hier?", word: "çocuk", want: "a", tr: "çocuk|lar:plural", de: "Kinder", why: "u hat keine Punkte und ist dunkel." },
-      { ask: "Nur der letzte zählt", word: "elma", want: "a", tr: "elma|lar:plural", de: "Äpfel", why: "Hinten steht a, das ist dunkel." },
+      { ask: "Schau auf den letzten Vokal: ler oder lar?", word: "göz", want: "e", tr: "göz|ler:plural", de: "Augen", why: "ö ist hell, also ler mit e." },
+      { ask: "Und hier?", word: "çocuk", want: "a", tr: "çocuk|lar:plural", de: "Kinder", why: "u ist dunkel, also lar mit a." },
+      { ask: "Nur der letzte Vokal zählt", word: "elma", want: "a", tr: "elma|lar:plural", de: "Äpfel", why: "Der letzte Vokal ist a, also lar." },
     ],
   },
   mouth: {
-    art: "mouth", head: "Hell? Runder Mund?",
+    art: "mouth", head: "Hell oder dunkel, rund oder breit?",
     options: HIGH("person", "", "m"),
     missions: [
-      { ask: "ich bin müde", word: "yorgun", want: "u", tr: "yorgun|um:person", de: "ich bin müde", why: "u ist dunkel, der Mund ist rund." },
-      { ask: "ich bin traurig", word: "üzgün", want: "ü", tr: "üzgün|üm:person", de: "ich bin traurig", why: "ü ist hell, der Mund ist rund." },
-      { ask: "ich bin fertig", word: "hazır", want: "ı", tr: "hazır|ım:person", de: "ich bin fertig", why: "ı ist dunkel, der Mund ist breit." },
+      { ask: "Sprich das u: Wird dein Mund rund?", word: "yorgun", want: "u", tr: "yorgun|um:person", de: "ich bin müde", why: "u ist dunkel, der Mund ist rund: um." },
+      { ask: "Und beim ü?", word: "üzgün", want: "ü", tr: "üzgün|üm:person", de: "ich bin traurig", why: "ü ist hell, der Mund ist rund: üm." },
+      { ask: "Und beim ı?", word: "hazır", want: "ı", tr: "hazır|ım:person", de: "ich bin bereit", why: "ı ist dunkel, der Mund bleibt breit: ım." },
     ],
   },
   mouthObject: {
     art: "mouth", head: "Welches -i ist es?",
     options: HIGH("case"),
     missions: [
-      { ask: "das Auge", word: "göz", want: "ü", tr: "göz|ü:case", de: "das Auge (wen oder was?)", why: "ö ist hell, der Mund ist rund." },
-      { ask: "das Salz", word: "tuz", want: "u", tr: "tuz|u:case", de: "das Salz (wen oder was?)", why: "u ist dunkel, der Mund ist rund." },
-      { ask: "das Haus", word: "ev", want: "i", tr: "ev|i:case", de: "das Haus (wen oder was?)", why: "e ist hell, der Mund ist breit." },
+      { ask: "Ich sehe das Auge", word: "göz", want: "ü", tr: "göz|ü:case", de: "das Auge (wen oder was?)", why: "ö ist hell, der Mund ist rund, also ü." },
+      { ask: "Ich nehme das Salz", word: "tuz", want: "u", tr: "tuz|u:case", de: "das Salz (wen oder was?)", why: "u ist dunkel, der Mund ist rund, also u." },
+      { ask: "Ich sehe das Haus", word: "ev", want: "i", tr: "ev|i:case", de: "das Haus (wen oder was?)", why: "e ist hell, der Mund ist breit, also i." },
     ],
   },
   shell: {
-    art: "shell", head: "Harte Schale?",
+    art: "shell", head: "Wann wird d zu t?",
     options: [o("d", "d", "case"), o("t", "t", "case")],
     missions: [
-      { ask: "im Park", word: "park", want: "t", tr: "park|ta:case", de: "im Park", why: "k steckt in einer harten Schale, also t." },
-      { ask: "auf dem Balkon", word: "balkon", want: "d", tr: "balkon|da:case", de: "auf dem Balkon", why: "n hat keine Schale, also bleibt d." },
-      { ask: "im Bus", word: "otobüs", want: "t", tr: "otobüs|te:case", de: "im Bus", why: "s steckt in einer harten Schale, also t." },
+      { ask: "im Park: Steckt das k in einer Schale?", word: "park", want: "t", tr: "park|ta:case", de: "im Park", why: "Ja, k ist hart, also wird d zu t." },
+      { ask: "auf dem Balkon: Und das n?", word: "balkon", want: "d", tr: "balkon|da:case", de: "auf dem Balkon", why: "Nein, n ist weich, also bleibt d." },
+      { ask: "im Bus: Und das s?", word: "otobüs", want: "t", tr: "otobüs|te:case", de: "im Bus", why: "Ja, s ist hart, also wird d zu t." },
     ],
   },
   melt: {
-    art: "melt", head: "Zwischen Vokalen schmilzt es",
+    art: "melt", head: "Vor einem Vokal wird das Ende weich",
     options: [o("b", "b", "stem"), o("c", "c", "stem"), o("ğ", "ğ", "stem")],
     missions: [
-      { ask: "Was wird aus p?", word: "kitap", add: "ı", want: "b", tr: "kitab|ı:case", de: "das Buch (wen oder was?)", why: "p wird zu b." },
+      { ask: "Was wird aus p?", word: "dolap", add: "a", want: "b", tr: "dolab|a:case", de: "in den Schrank", why: "p wird zu b." },
       { ask: "Was wird aus k?", word: "mutfak", add: "a", want: "ğ", tr: "mutfağ|a:case", de: "in die Küche", why: "k wird zu ğ." },
-      { ask: "Was wird aus ç?", word: "ağaç", add: "a", want: "c", tr: "ağac|a:case", de: "zum Baum", why: "ç wird zu c." },
+      { ask: "Was wird aus ç?", word: "ağaç", add: "a", want: "c", tr: "ağac|a:case", de: "zum Baum", why: "ç wird zu c. Kurze Wörter wie park bleiben meist hart: parka." },
     ],
   },
   bridge: {
     art: "bridge", head: "Zwei Vokale brauchen eine Brücke",
-    options: [o("y", "y", "buffer"), o("", "nichts", "stem")],
+    options: [o("y", "y", "buffer"), o("", "ohne", "stem")],
     missions: [
-      { ask: "in den Garten", word: "bahçe", add: "e", want: "y", tr: "bahçe|y:buffer|e:case", de: "in den Garten", why: "e trifft auf e, also kommt y dazwischen." },
-      { ask: "in die Schule", word: "okul", add: "a", want: "", tr: "okul|a:case", de: "in die Schule", why: "Das l trägt schon, es braucht keine Brücke." },
+      { ask: "in den Garten: Fehlt etwas dazwischen?", word: "bahçe", add: "e", want: "y", tr: "bahçe|y:buffer|e:case", de: "in den Garten", why: "e trifft auf e, also kommt ein y dazwischen." },
+      { ask: "in die Schule: Und hier?", word: "okul", add: "a", want: "", tr: "okul|a:case", de: "in die Schule", why: "okul endet auf l. Hier treffen keine zwei Vokale aufeinander." },
     ],
   },
   placeWhere: {
-    art: "place", head: "Ein Baustein sagt, wo", start: "ev",
+    art: "place", head: "Eine Endung sagt, wo", start: "ev",
     options: [o("ev", "ev", "stem", "ev", "das Haus"), o("de", "ev-de", "case", "ev|de:case", "im Haus, zu Hause")],
     missions: [{ ask: "Die Katze soll drinnen sein", want: "de" }],
   },
   place: {
     art: "place", head: "Hin, drin, weg", start: "ev",
     options: [o("de", "-de", "case", "ev|de:case", "im Haus"), o("e", "-e", "case", "ev|e:case", "ins Haus"), o("den", "-den", "case", "ev|den:case", "aus dem Haus")],
-    missions: [{ ask: "Schick die Katze hinein", want: "e" }, { ask: "Jetzt soll sie heraus", want: "den" }, { ask: "Und jetzt ist sie drin", want: "de" }],
+    missions: [{ ask: "Schick die Katze hinein", want: "e" }, { ask: "Jetzt soll sie heraus", want: "den" }, { ask: "Jetzt ist sie wieder drin", want: "de" }],
   },
   train: {
-    art: "train", head: "Die Person sitzt im letzten Wagen", start: "start",
-    options: [o("degil", "değil", "neg", "hazır değil:neg|sin:person", "du bist nicht fertig"), o("mi", "mı?", "ask", "hazır mı:ask|sın:person ?", "bist du fertig?")],
-    missions: [{ ask: "Häng „nicht“ an", want: "degil" }, { ask: "Mach eine Frage daraus", want: "mi" }],
+    art: "train", head: "Die Endung für „du“ sitzt im letzten Wagen", start: "start",
+    options: [o("degil", "değil", "neg", "hazır değil:neg|sin:person", "du bist nicht bereit"), o("mi", "mı?", "ask", "hazır mı:ask|sın:person ?", "bist du bereit?")],
+    missions: [{ ask: "„Du bist bereit.“ Mach das Gegenteil daraus", want: "degil" }, { ask: "Frag: Bist du bereit?", want: "mi" }],
   },
   peopleBe: {
     art: "people", head: "Wer ist müde?", start: "none",
-    options: [o("ben", "um", "person", "yorgun|um:person", "ich bin müde"), o("sen", "sun", "person", "yorgun|sun:person", "du bist müde"), o("o", "nichts", "stem", "yorgun", "er/sie ist müde"), o("biz", "uz", "person", "yorgun|uz:person", "wir sind müde"), o("siz", "sunuz", "person", "yorgun|sunuz:person", "Sie sind müde, ihr seid müde")],
+    options: [o("ben", "um", "person", "yorgun|um:person", "ich bin müde"), o("sen", "sun", "person", "yorgun|sun:person", "du bist müde"), o("o", "ohne", "stem", "yorgun", "er/sie ist müde"), o("biz", "uz", "person", "yorgun|uz:person", "wir sind müde"), o("siz", "sunuz", "person", "yorgun|sunuz:person", "Sie sind müde, ihr seid müde")],
     missions: [{ ask: "du bist müde", want: "sen" }, { ask: "wir sind müde", want: "biz" }, { ask: "er ist müde", want: "o" }],
   },
   peopleMine: {
@@ -144,21 +144,21 @@ export const VISUALS = {
   },
   peoplePast: {
     art: "people", head: "Wer ist gekommen?", start: "none",
-    options: [o("ben", "m", "person", "gel|di:tense|m:person", "ich bin gekommen"), o("sen", "n", "person", "gel|di:tense|n:person", "du bist gekommen"), o("o", "nichts", "stem", "gel|di:tense", "er/sie ist gekommen"), o("biz", "k", "person", "gel|di:tense|k:person", "wir sind gekommen"), o("siz", "niz", "person", "gel|di:tense|niz:person", "Sie sind gekommen, ihr seid gekommen")],
+    options: [o("ben", "m", "person", "gel|di:tense|m:person", "ich bin gekommen"), o("sen", "n", "person", "gel|di:tense|n:person", "du bist gekommen"), o("o", "ohne", "stem", "gel|di:tense", "er/sie ist gekommen"), o("biz", "k", "person", "gel|di:tense|k:person", "wir sind gekommen"), o("siz", "niz", "person", "gel|di:tense|niz:person", "Sie sind gekommen, ihr seid gekommen")],
     missions: [{ ask: "ich bin gekommen", want: "ben" }, { ask: "wir sind gekommen", want: "biz" }, { ask: "sie ist gekommen", want: "o" }],
   },
   peopleLets: {
     art: "people", head: "Wer geht los?", start: "none",
     options: [o("ben", "gideyim", "mood", "gid|eyim:mood", "ich gehe mal"), o("biz", "gidelim", "mood", "gid|elim:mood", "lass uns gehen"), o("sen", "git", "stem", "git", "geh!"), o("siz", "gidin", "person", "gid|in:person", "gehen Sie! geht!")],
-    missions: [{ ask: "Wir gehen zusammen los", want: "biz" }, { ask: "Ich gehe, bleib du ruhig sitzen", want: "ben" }, { ask: "Schick beide höflich los", want: "siz" }],
+    missions: [{ ask: "Wir gehen zusammen los", want: "biz" }, { ask: "Ich gehe, bleib du ruhig sitzen", want: "ben" }, { ask: "Schick die beiden höflich los", want: "siz" }],
   },
   teaNow: {
     art: "tea", head: "Mitten im Schluck", start: "none",
     options: [TEA.iyor, TEA.miyor],
-    missions: [{ ask: "Trink gerade Tee", want: "iyor" }, { ask: "Und jetzt nicht", want: "miyor" }],
+    missions: [{ ask: "Du trinkst gerade Tee", want: "iyor" }, { ask: "Jetzt trinkst du keinen", want: "miyor" }],
   },
   teaPast: {
-    art: "tea", head: "Leer oder noch dabei?", start: "none",
+    art: "tea", head: "Schon leer oder noch dabei?", start: "none",
     options: [TEA.iyor, TEA.di],
     missions: [{ ask: "Das Glas ist schon leer", want: "di" }, { ask: "Du trinkst noch", want: "iyor" }],
   },
@@ -175,7 +175,7 @@ export const VISUALS = {
   tray: {
     art: "tray", head: "Irgendeiner oder genau der?", start: "none",
     options: [o("any", "çay", "stem", "çay içiyorum", "ich trinke Tee"), o("this", "çay-ı", "case", "çay|ı:case içiyorum", "ich trinke den Tee")],
-    missions: [{ ask: "Irgendein Tee, egal welcher", want: "any", why: "Kein Baustein, kein Zeigefinger." }, { ask: "Genau der da", want: "this", why: "Das -ı zeigt mit dem Finger drauf." }],
+    missions: [{ ask: "Irgendein Tee, egal welcher", want: "any", why: "Keine Endung: Es ist kein bestimmter Tee." }, { ask: "Genau der da", want: "this", why: "Das -ı zeigt wie ein Finger auf genau diesen." }],
   },
   ropes: {
     art: "ropes", head: "Beide halten das Seil", start: "none",
@@ -185,10 +185,10 @@ export const VISUALS = {
   gate: {
     art: "gate", head: "Wollen, können, nicht können", start: "none",
     options: [o("want", "gelmek istiyorum", "mood", "gel|mek:mood isti|yor:tense|um:person", "ich will kommen"), o("can", "gelebilirim", "mood", "gel|ebil:mood|ir:tense|im:person", "ich kann kommen"), o("cannot", "gelemem", "neg", "gel|e:mood|me:neg|m:person", "ich kann nicht kommen")],
-    missions: [{ ask: "Der Weg ist frei", want: "can" }, { ask: "Die Schranke bleibt zu", want: "cannot" }, { ask: "Du träumst erst davon", want: "want" }],
+    missions: [{ ask: "Der Weg ist frei", want: "can" }, { ask: "Die Schranke bleibt zu", want: "cannot" }, { ask: "Noch ist es nur ein Wunsch", want: "want" }],
   },
   shoes: {
-    art: "shoes", head: "Gesehen oder nur Spuren?", start: "seen",
+    art: "shoes", head: "Selbst gesehen oder nicht?", start: "seen",
     options: [o("di", "geldi", "tense", "Ayşe gel|di:tense", "Ayşe ist gekommen, ich war dabei"), o("mis", "gelmiş", "tense", "Ayşe gel|miş:tense", "Ayşe ist wohl gekommen")],
     missions: [
       { ask: "Du siehst sie hereinkommen", show: "seen", want: "di", why: "Selbst gesehen, also -di." },

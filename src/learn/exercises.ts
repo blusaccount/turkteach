@@ -324,7 +324,7 @@ export function makePicture(step: StepId, r: Rand = Math.random): Exercise | nul
       di: [verb("içmek", { tense: "di", p: 0 }).text, "ich habe getrunken", "Leeres Glas, schon vorbei: -ti."],
       iyor: [verb("içmek", { tense: "iyor", p: 0 }).text, "ich trinke gerade", "Das Glas wird gerade leer: -iyor."],
       ecek: [verb("içmek", { tense: "ecek", p: 0 }).text, "ich werde trinken", "Das volle Glas wartet noch: -ecek."],
-      ir: [verb("içmek", { tense: "ir", p: 0 }).text, "ich trinke immer, gern", "Jeden Tag ein Glas: -er."],
+      ir: [verb("içmek", { tense: "ir", p: 0 }).text, "ich trinke das jeden Tag", "Jeden Tag ein Glas: -er."],
     } as Record<string, [string, string, string]>;
     const s = pickOf(ask, r);
     return of({ art: "tea", state: s }, states.map((x) => all[x]), states.indexOf(s));

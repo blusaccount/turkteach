@@ -40,7 +40,7 @@ describe("moving pictures", () => {
     expect(sol("mouth")).toEqual(["yorgun", "üzgün", "hazır"].map((x) => be({ text: x }, 0).text));
     expect(sol("mouthObject")).toEqual(["göz", "tuz", "ev"].map((x) => noun({ text: x }, { case: "acc" }).text));
     expect(sol("shell")).toEqual(["park", "balkon", "otobüs"].map((x) => noun(place(x), { case: "loc" }).text));
-    expect(sol("melt")).toEqual([noun(n("kitap"), { case: "acc" }).text, noun({ text: "mutfak", soft: true }, { case: "dat" }).text, noun(n("ağaç"), { case: "dat" }).text]);
+    expect(sol("melt")).toEqual([noun({ text: "dolap", soft: true }, { case: "dat" }).text, noun({ text: "mutfak", soft: true }, { case: "dat" }).text, noun(n("ağaç"), { case: "dat" }).text]);
     expect(sol("bridge")).toEqual(["bahçe", "okul"].map((x) => noun(place(x), { case: "dat" }).text));
     (["ben", "sen", "o", "biz", "siz"] as const).forEach((w, i) => {
       const p = i as 0 | 1 | 2 | 3 | 4;
