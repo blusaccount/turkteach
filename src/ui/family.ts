@@ -7,14 +7,14 @@ import { STARTER_SCENES } from "../content/scenes";
 import { errorText } from "../platform";
 import type { Mistake, Scenario } from "../state";
 import { countAnswer } from "../app";
-import { NAME_TR, PERSON_COURSE, personOf, portrait, type Person } from "./people";
+import { NAME, PERSON_COURSE, personOf, portrait, type Person } from "./people";
 import { askSheet } from "./ask";
 import { h, icon, iconBtn } from "./dom";
 import { xrayView } from "./xray";
 
 const played = (title: string) => app.S.log.sessions.some((s) => s.scenario === title);
 
-const who = (p: Person) => (p === "sevgili" && app.S.profile.partnerName) || NAME_TR[p];
+const who = (p: Person) => (p === "sevgili" && app.S.profile.partnerName) || NAME[p];
 
 function view(): HTMLElement {
   const dreamt = app.S.profile.scenarios;
@@ -22,7 +22,7 @@ function view(): HTMLElement {
     const p = personOf(s);
     return h("button", { type: "button", class: "scene", "data-course": String(PERSON_COURSE[p]), onclick: () => openChat(s) },
       h("span", { class: "sc-pic" }, portrait(p), s.source === "dream" ? h("i", { class: "sc-mark", title: "Aus deinem Traum" }, icon("moon", 18)) : played(s.title) && h("i", { class: "sc-mark ok", title: "Schon gespielt" }, icon("check", 18))),
-      h("b", {}, s.title), s.source === "dream" ? h("small", {}, "Aus deinem Traum") : h("small", { lang: "tr" }, who(p)));
+      h("b", {}, s.title), s.source === "dream" ? h("small", {}, "Aus deinem Traum") : h("small", {}, who(p)));
   };
   return h("div", { class: "family" },
     h("section", { class: "band red" }, h("header", { class: "top" }, h("h1", {}, "Familie")),
@@ -65,7 +65,7 @@ function openChat(scene: Scenario) {
   });
 
   stage("chat",
-    h("header", { class: "stagebar" }, iconBtn("close", "Gespräch beenden", end), h("span", { class: "face", "data-course": String(PERSON_COURSE[person]) }, portrait(person)), scene.source === "dream" ? h("h1", {}, scene.title) : h("h1", {}, h("span", { lang: "tr" }, who(person)), h("small", {}, scene.title)), h("button", { class: "btn small", type: "button", onclick: end }, "Fertig")),
+    h("header", { class: "stagebar" }, iconBtn("close", "Gespräch beenden", end), h("span", { class: "face", "data-course": String(PERSON_COURSE[person]) }, portrait(person)), scene.source === "dream" ? h("h1", {}, scene.title) : h("h1", {}, h("span", {}, who(person)), h("small", {}, scene.title)), h("button", { class: "btn small", type: "button", onclick: end }, "Fertig")),
     goals,
     h("div", { class: "box" }, h("p", { class: "setting" }, scene.setting), log),
     h("footer", { class: "foot" }, hintBox, letters, h("div", { class: "composer" }, iconBtn("bulb", "Was könnte ich schreiben?", showHint), input, send)));
@@ -178,7 +178,7 @@ function openChat(scene: Scenario) {
     const mine = turns.filter((t) => t.who === "you").length;
     stage("end",
       h("div", { class: "end-art score" }, h("b", {}, `${done.length}/${scene.goals.length}`)),
-      h("h1", { lang: "tr" }, done.length === scene.goals.length ? "Helal olsun!" : "Görüşürüz!"),
+      h("h1", {}, done.length === scene.goals.length ? "Alles geschafft!" : "Bis bald!"),
       h("p", { class: "muted" }, `${mine} ${mine === 1 ? "Nachricht" : "Nachrichten"} auf Türkisch geschrieben`),
       fixes.length ? h("ul", { class: "gains" }, fixes.slice(-4).map(({ c }) => h("li", { class: "wobble", lang: "tr" }, h("s", {}, c.said), h("b", {}, c.better)))) : h("ul", { class: "gains" }, h("li", { class: "good" }, "Keine einzige Korrektur.")),
       h("div", { class: "col" }, h("button", { class: "btn", type: "button", onclick: () => go("family") }, "Fertig")));

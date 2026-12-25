@@ -91,7 +91,7 @@ function view(): HTMLElement {
   return (holder = h("div", { class: "words" },
     h("section", { class: "band blue" }, h("header", { class: "top" }, h("h1", {}, "Wörter"), iconBtn("plus", "Eigene Karte", addSheet)),
       h("button", { class: "deck", type: "button", onclick: () => practise() },
-        h("span", { class: "deck-card" }, h("b", { lang: "tr" }, top ? top.tr.split(" / ")[0] : "Hepsi tamam!"), h("span", { class: "btn" }, due ? `${Math.min(12, due)} wiederholen` : top ? "Neue Wörter" : "Auffrischen"))),
+        h("span", { class: "deck-card" }, top ? h("b", { lang: "tr" }, top.tr.split(" / ")[0]) : h("b", {}, "Alles geschafft!"), h("span", { class: "btn" }, due ? `${Math.min(12, due)} wiederholen` : top ? "Neue Wörter" : "Auffrischen"))),
       h("div", { class: "stock" }, h("div", { class: "stockbar", "aria-hidden": "true" }, h("i", { class: "known", style: part(known) }), h("i", { style: part(Math.max(0, seen - known)) })),
         h("p", {}, h("span", {}, `${known} sitzen`), h("span", {}, `${Math.max(0, seen - known)} in Arbeit`), h("span", {}, `${cards.length - Math.max(seen, known)} neu`)))),
     h("div", { class: "below" }, search, results, grid)));

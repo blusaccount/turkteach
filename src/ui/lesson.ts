@@ -100,10 +100,9 @@ export function stepSheet(id: StepId) {
     d.close();
     f();
   };
-  const d = sheet(s.dish,
+  const d = sheet(s.title,
     h("div", { class: "stepsheet", "data-course": String(s.course) },
       h("div", { class: "plate-big" }, learned && !isCold(k) && steam(), dish(id)),
-      h("h3", {}, s.title),
       h("p", { class: "muted" }, `${learned ? "Du kannst" : "Danach kannst du"} ${s.can}.`),
       learned && h("div", { class: "meter" }, h("i", { style: `width:${Math.round(fill(k) * 100)}%` })),
       learned && h("p", { class: "muted small" }, t.n ? `${t.right} der letzten ${t.n} richtig${isCold(k) ? ", wird kalt" : ""}` : ""),
