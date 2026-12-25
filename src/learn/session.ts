@@ -53,7 +53,7 @@ function weighted(ids: StepId[], w: (id: StepId) => number, r: () => number): St
   return ids[ids.length - 1];
 }
 
-const EASY: Kind[] = ["build", "pick", "mean", "order", "type"];
+const EASY: Kind[] = ["see", "build", "pick", "mean", "order", "type"];
 const HARD: Kind[] = ["type", "spot", "type", "build", "order"];
 
 /** Weak and faded steps come up most; no step twice in a row if there is a choice. */

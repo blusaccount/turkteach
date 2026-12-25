@@ -25,6 +25,10 @@ There's no streak to lose: a week shows tea glasses that fill, and an empty day 
 
 A wrong answer is compared with the correct form and filed under the rule that broke (harmony, d or t, buffer letter, soft consonant, wrong ending, wrong person, …). That record drives the targeted practice, the mix of the daily round and the dreams.
 
+## Pictures that explain
+
+Every step opens with a picture you act on: you choose an ending and see what it does, such as a cat walking into a house for *-e*. The same pictures return in exercises and after mistakes. Which research this follows, and what it doesn't prove, is in [docs/visuals.md](docs/visuals.md).
+
 ## Dreaming
 
 Based on Lamis Mukta's talk *Learning while you sleep: beyond memory to dreaming* (AI Native DevCon, June 2026), adapted from agents to a learner:
@@ -61,4 +65,5 @@ To publish a new version, build and publish `dist/artifact.html` to the same art
 - `src/store.ts` loading, saving and carrying over the first version's data
 - `src/ai.ts` everything that asks Claude, and the checks on what comes back
 - `src/ui/` the screens, with `art` (dishes) and `people` (family portraits); `src/app.ts` holds them together
+- `src/ui/scenes/` the pictures that explain (`art` draws, `index` makes them playable, `why` picks one for a mistake); which picture asks what is in `src/content/visuals.ts`, the research and the rules for them in `docs/visuals.md`
 - `scripts/build-artifact.mjs` inlines the build into one page
