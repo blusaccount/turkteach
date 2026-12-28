@@ -54,7 +54,7 @@
 .mv-tea[data-s="ir"] .g.ir { animation: mv-pop .3s ease-out backwards; }
 .mv-tea .i1 { animation-delay: .12s !important; } .mv-tea .i2 { animation-delay: .24s !important; } .mv-tea .i3 { animation-delay: .36s !important; } .mv-tea .i4 { animation-delay: .48s !important; } .mv-tea .i5 { animation-delay: .6s !important; }
 @keyframes mv-drink { from { clip-path: inset(0); } to { clip-path: inset(55% 0 0 0); } }
-@keyframes mv-pop { from { opacity: 0; transform: translateY(10px); } }
+@keyframes mv-pop { from { transform: translateY(10px); } }
 
 /* any glass or exactly this one */
 .mv-ring { fill: none; stroke: #0a7f7a; stroke-width: 5; opacity: 0; }
