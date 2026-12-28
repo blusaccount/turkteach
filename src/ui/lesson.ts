@@ -64,9 +64,24 @@ function drawCard(c: LessonCard, role: Role, unlock: () => void, more: (f: () =>
   }
 }
 
-export function startLesson(id: StepId) {
+/** Where an unfinished lesson goes on. Learned ones always start at the beginning. */
+const resumeAt = (id: StepId) => {
+  const k = app.S.skills.steps[id];
+  return k?.learned ? 0 : (k?.at ?? 0);
+};
+const mark = (id: StepId, at: number) => {
+  const k = skill(app.S.skills, id);
+  if (k.learned || (k.at ?? 0) >= at) return;
+  k.at = at;
+  save("skills");
+};
+
+export function startLesson(id: StepId, over = false) {
   const s = stepOf(id)!;
-  let i = 0;
+  if (over) delete app.S.skills.steps[id]?.at;
+  let i = resumeAt(id);
+  if (i >= s.cards.length) return practise(id);
+  let far = i;
   sound("start");
   const dots = h("div", { class: "dots", "aria-hidden": "true" }, s.cards.map(() => h("i")));
   let box = h("div", { class: "box" });
@@ -76,11 +91,14 @@ export function startLesson(id: StepId) {
   room.dataset.course = String(s.course);
 
   function show() {
+    far = Math.max(far, i);
+    mark(id, i);
+    const seen = i < far;
     [...dots.children].forEach((d, j) => d.classList.toggle("on", j <= i));
     const last = i === s.cards.length - 1;
     let more = () => false;
-    const btn = h("button", { class: "btn wide", type: "button", disabled: true, onclick: () => {
-      if (more()) {
+    const btn = h("button", { class: "btn wide", type: "button", disabled: !seen, onclick: () => {
+      if (!seen && more()) {
         sound("next");
         btn.disabled = true;
         return;
@@ -96,7 +114,10 @@ export function startLesson(id: StepId) {
     if (s.cards[i].t !== "see") card.firstElementChild!.append(h("div", { class: "corner" }, dish(id)));
     box.replaceWith(card);
     box = card;
-    foot.replaceChildren(btn);
+    foot.replaceChildren(h("div", { class: "row" }, i > 0 && h("button", { class: "btn ghost", type: "button", "aria-label": "Zurück", "data-snd": "back", onclick: () => {
+      i--;
+      show();
+    } }, icon("back")), btn));
     if (!btn.disabled) btn.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
@@ -106,9 +127,17 @@ export function startLesson(id: StepId) {
 function finishStep(id: StepId) {
   const k = skill(app.S.skills, id);
   if (!k.learned) k.learned = Date.now();
+  delete k.at;
 }
 
-export const practise = (id: StepId) => play(stepRound(app.S, id), { kind: "step", step: id, onEnd: () => finishStep(id) });
+export function practise(id: StepId) {
+  const cards = stepOf(id)!.cards.length;
+  mark(id, cards);
+  let at = Math.max(cards, resumeAt(id));
+  const round = stepRound(app.S, id);
+  // Left in the middle last time: only what was still open.
+  play(round.slice(Math.min(at - cards, round.length - 1)), { kind: "step", step: id, onAnswer: () => mark(id, ++at), onEnd: () => finishStep(id) });
+}
 
 /** For things you already know from elsewhere: six questions, five right, done. */
 const test = (id: StepId) =>
@@ -133,7 +162,7 @@ export function stepSheet(id: StepId) {
       h("div", { class: "col" },
         learned
           ? [h("button", { class: "btn", type: "button", onclick: close(() => practise(id)) }, isCold(k) ? "Aufwärmen" : "Üben"), h("button", { class: "btn ghost", type: "button", onclick: close(() => startLesson(id)) }, "Lektion noch einmal")]
-          : [h("button", { class: "btn", type: "button", onclick: close(() => startLesson(id)) }, "Lernen"), h("button", { class: "btn ghost", type: "button", onclick: close(() => test(id)) }, "Kann ich schon (6 Fragen)")],
+          : [h("button", { class: "btn", type: "button", onclick: close(() => startLesson(id)) }, resumeAt(id) ? "Weitermachen" : "Lernen"), resumeAt(id) > 0 && h("button", { class: "btn ghost", type: "button", onclick: close(() => startLesson(id, true)) }, "Von vorn"), h("button", { class: "btn ghost", type: "button", onclick: close(() => test(id)) }, "Kann ich schon (6 Fragen)")],
       ),
     ),
   );

@@ -8,13 +8,13 @@ import { fold } from "../tr/check";
 import { h, icon, iconBtn, type Child } from "./dom";
 import { play, turkishInput } from "./player";
 
-const practise = (topic?: string) => {
+export const practiseWords = (topic?: string) => {
   const mine = topic ? app.S.cards.filter((c) => c.topic === topic) : app.S.cards;
   const due = dueCards(mine).slice(0, 12);
   let items = cardItems(due, newCards(mine).slice(0, due.length > 8 ? 2 : 5));
   // Nothing due and nothing new: refresh the shakiest ones.
   if (!items.length) items = cardItems([...mine].sort((a, b) => a.m.s - b.m.s).slice(0, 8), []);
-  play(items, { kind: "words" });
+  play(items, { kind: "words", topic });
 };
 
 const strength = (c: Card) => {
@@ -27,19 +27,32 @@ function cardRow(c: Card, refresh: () => void): HTMLElement {
     h("summary", {}, h("b", { lang: "tr" }, c.tr), h("span", {}, c.de), strength(c)),
     h("div", { class: "more" }, c.note && h("p", {}, c.note),
       c.source !== "starter" && h("button", { class: "btn ghost small", type: "button", onclick: () => {
-        app.S.cards = app.S.cards.filter((x) => x !== c);
-        save("deck");
-        toast("Karte entfernt", "drop");
-        refresh();
+        const at = app.S.cards.indexOf(c);
+        const redraw = () => {
+          save("deck");
+          refresh();
+          refreshRoom();
+        };
+        app.S.cards.splice(at, 1);
+        redraw();
+        toast("Karte entfernt", "drop", () => {
+          app.S.cards.splice(at, 0, c);
+          redraw();
+        });
       } }, icon("trash", 18), "Entfernen"),
       !c.note && c.source === "starter" && h("p", { class: "muted" }, c.m.reps ? `Nächstes Mal: ${new Date(c.m.due).toLocaleDateString("de-DE", { day: "numeric", month: "long" })}` : "Noch nicht geübt."))));
 }
 
 function topicSheet(topic: string) {
   const list = h("ul", { class: "cardlist" });
-  const draw = () => list.replaceChildren(...app.S.cards.filter((c) => c.topic === topic).map((c) => cardRow(c, draw)));
+  const practise = h("button", { class: "btn wide", type: "button", onclick: () => { d.close(); practiseWords(topic); } }, "Üben");
+  const draw = () => {
+    const cards = app.S.cards.filter((c) => c.topic === topic);
+    practise.hidden = !cards.length;
+    list.replaceChildren(...cards.map((c) => cardRow(c, draw)));
+  };
   draw();
-  const d = sheet(topic, h("button", { class: "btn wide", type: "button", onclick: () => { d.close(); practise(topic); } }, "Üben"), list);
+  const d = sheet(topic, practise, list);
 }
 
 function addSheet() {
@@ -60,7 +73,11 @@ function addSheet() {
 }
 
 let holder: HTMLElement | null = null;
-const refreshRoom = () => holder?.replaceWith(view());
+const refreshRoom = () => {
+  if (holder?.isConnected) holder.replaceWith(view());
+};
+/** Stays when the room is drawn again, for example because a dream has finished. */
+let query = "";
 
 function view(): HTMLElement {
   const { cards } = app.S;
@@ -81,16 +98,20 @@ function view(): HTMLElement {
   const results = h("ul", { class: "cardlist" });
   const grid = h("div", { class: "topics" }, TOPICS.map((t, i) => tile(t.id, t.icon, i)), extra.map((t, i) => tile(t, "spark", TOPICS.length + i)));
   const search = h("input", { id: "search", class: "field", type: "search", placeholder: "Türkisch oder Deutsch suchen", "aria-label": "Karten suchen" });
-  search.addEventListener("input", () => {
+  search.value = query;
+  const find = () => {
+    query = search.value;
     const q = fold(search.value.trim().toLocaleLowerCase("tr"));
     grid.hidden = !!q;
-    results.replaceChildren(...(q ? cards.filter((c) => fold((c.tr + " " + c.de).toLocaleLowerCase("tr")).includes(q)).slice(0, 40).map((c) => cardRow(c, () => search.dispatchEvent(new Event("input")))) : []));
+    results.replaceChildren(...(q ? cards.filter((c) => fold((c.tr + " " + c.de).toLocaleLowerCase("tr")).includes(q)).slice(0, 40).map((c) => cardRow(c, () => {})) : []));
     if (q && !results.children.length) results.append(h("li", { class: "muted" }, "Nichts gefunden."));
-  });
+  };
+  search.addEventListener("input", find);
+  if (query) find();
 
   return (holder = h("div", { class: "words" },
     h("section", { class: "band blue" }, h("header", { class: "top" }, h("h1", {}, "Wörter"), iconBtn("plus", "Eigene Karte", addSheet)),
-      h("button", { class: "deck", type: "button", onclick: () => practise() },
+      h("button", { class: "deck", type: "button", onclick: () => practiseWords() },
         h("span", { class: "deck-card" }, top ? h("b", { lang: "tr" }, top.tr.split(" / ")[0]) : h("b", {}, "Alles geschafft!"), h("span", { class: "btn" }, due ? `${Math.min(12, due)} wiederholen` : top ? "Neue Wörter" : "Auffrischen"))),
       h("div", { class: "stock" }, h("div", { class: "stockbar", "aria-hidden": "true" }, h("i", { class: "known", style: part(known) }), h("i", { style: part(Math.max(0, seen - known)) })),
         h("p", {}, h("span", {}, `${known} ${known === 1 ? "sitzt" : "sitzen"}`), h("span", {}, `${Math.max(0, seen - known)} in Arbeit`), h("span", {}, `${cards.length - Math.max(seen, known)} neu`)))),

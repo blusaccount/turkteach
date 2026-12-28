@@ -1,6 +1,6 @@
 // Plays a round of exercises, one at a time, and shows what it achieved.
 
-import { app, countAnswer, go, save, stage } from "../app";
+import { app, countAnswer, go, save, stage, toast } from "../app";
 import { stepOf, type StepId } from "../content/steps";
 import { answerText, shuffle, strip, traps, type Exercise } from "../learn/exercises";
 import { whyWrong } from "../learn/why";
@@ -30,6 +30,9 @@ export interface RoundResult {
 export interface RoundOpts {
   kind: "daily" | "step" | "words" | "test" | "focus";
   step?: StepId;
+  topic?: string;
+  /** Runs after every first answer, so that a half-finished lesson can go on later. */
+  onAnswer?: () => void;
   /** Runs before the end screen; may change what counts as learned. */
   onEnd?: (r: RoundResult) => void;
 }
@@ -43,6 +46,8 @@ interface Outcome {
   head?: string;
   answer?: Child;
   about: string;
+  /** Typed from memory: there may be more right answers than the card knows. */
+  open?: boolean;
 }
 
 const PRAISE = ["Super!", "Genau!", "Richtig!", "Sehr gut!", "Bravo!", "Stark!", "Sitzt!", "Perfekt!"];
@@ -80,8 +85,11 @@ const gapLine = (before: string, slot: Child, after: string) => h("p", { class: 
 /** Question on the coloured cloth above, controls below. */
 const lay = (box: HTMLElement, top: Child[], bottom: Child[]) => box.append(h("section", { class: "ask" }, ...top), h("section", { class: "act" }, ...bottom));
 
+/** Checks what is there. With `skip`, the learner doesn't know and wants to see the answer. */
+type Checker = (skip: boolean) => Outcome | null;
 /** Draws one item into `box`. Calls `ready` with a check function, or `done` right away for one-tap items. */
-type Draw = (box: HTMLElement, ready: (check: () => Outcome | null) => void, done: (o: Outcome) => void) => void;
+type Draw = (box: HTMLElement, ready: (check: Checker) => void, done: (o: Outcome) => void) => void;
+const SKIPPED = { verdict: "wrong", given: "", head: "Kein Problem, so geht es" } as const;
 
 const TASK: Record<Exercise["k"], string> = {
   type: "Schreib die richtige Form", build: "Bau das Wort aus den Bausteinen", pick: "Was passt in die Lücke?", mean: "Was heißt das?", see: "Was passt zum Bild?", order: "Ordne die Wörter", spot: "Tipp auf das falsche Wort",
@@ -154,8 +162,13 @@ function drawExercise(e: Exercise): Draw {
         const { input, el } = turkishInput("answer", "Deine Antwort", () => box.dispatchEvent(new CustomEvent("enter")), (v) => (live.textContent = v || " "));
         lay(box, [task, h("p", { class: "cue" }, t.cue), gapLine(t.before, live, t.after), t.base && h("p", { class: "from" }, h("span", { class: "chip static", lang: "tr" }, t.base))], [el]);
         setTimeout(() => input.focus({ preventScroll: true }), 60);
-        ready(() => {
+        ready((skip) => {
           const given = input.value;
+          if (skip) {
+            input.disabled = true;
+            live.textContent = textOf(t.segs);
+            return { ...SKIPPED, why: whyOf(e), answer: segBlocks(t.segs), about: `${t.cue} = ${t.before}${textOf(t.segs)}${t.after}` };
+          }
           if (!given.trim()) {
             input.focus();
             return null;
@@ -179,10 +192,11 @@ function drawExercise(e: Exercise): Draw {
         const fixed = !e.tiles.includes(first);
         const tl = tileLine(e.tiles, "lego", "", fixed ? first : "");
         lay(box, [task, h("p", { class: "cue" }, t.cue), gapLine(t.before, h("span", { class: "buildrow" }, fixed && block(first, "stem"), tl.line), t.after), t.base !== first && h("p", { class: "from" }, h("span", { class: "chip static", lang: "tr" }, t.base))], [tl.tray]);
-        ready(() => {
-          if (!tl.used()) return null;
+        ready((skip) => {
+          if (!tl.used() && !skip) return null;
           tl.lock();
           const right = textOf(t.segs);
+          if (skip) return { ...SKIPPED, why: whyOf(e), answer: segBlocks(t.segs), about: `${t.cue} = ${t.before}${right}${t.after}` };
           const given = tl.value();
           const ok = given === right;
           const err = ok ? undefined : diagnose(given, t.segs);
@@ -215,9 +229,10 @@ function drawExercise(e: Exercise): Draw {
       case "order": {
         const tl = tileLine(e.words, "words", " ");
         lay(box, [task, h("p", { class: "cue" }, e.cue), h("p", { class: "line order", lang: "tr" }, tl.line)], [tl.tray]);
-        ready(() => {
-          if (tl.used() < e.words.length) return null;
+        ready((skip) => {
+          if (tl.used() < e.words.length && !skip) return null;
           tl.lock();
+          if (skip) return { ...SKIPPED, answer: h("span", { lang: "tr" }, e.answer), about: `${e.cue} = ${e.answer}` };
           const given = tl.value();
           const ok = normalize(given) === normalize(e.answer);
           const last = strip(e.answer.split(" ").at(-1)!);
@@ -263,9 +278,10 @@ function drawCard(c: Card, mode: CardMode): Draw {
       const extra = shuffle(app.S.cards.filter((x) => x.id !== c.id && x.topic === c.topic).flatMap((x) => wordsOf(x.tr))).filter((w) => !words.some((q) => normalize(q) === normalize(w))).slice(0, 2);
       const tl = tileLine(shuffle([...words, ...extra]).map((w) => (/^(Türk|Alman|Allah)/.test(w) ? w : w.toLocaleLowerCase("tr"))), "words", " ");
       lay(box, [h("p", { class: "task" }, "Setz den Satz zusammen"), h("p", { class: "cue" }, c.de), h("p", { class: "line order", lang: "tr" }, tl.line)], [tl.tray]);
-      ready(() => {
-        if (!tl.used()) return null;
+      ready((skip) => {
+        if (!tl.used() && !skip) return null;
         tl.lock();
+        if (skip) return { ...result("wrong", ""), ...SKIPPED };
         return result(normalize(tl.value()) === normalize(words.join(" ")) ? "right" : "wrong", tl.value());
       });
       return;
@@ -273,13 +289,15 @@ function drawCard(c: Card, mode: CardMode): Draw {
     const { input, el } = turkishInput("answer", "Auf Türkisch", () => box.dispatchEvent(new CustomEvent("enter")));
     lay(box, [h("p", { class: "task" }, c.tr.includes(" / ") ? "Schreib es auf Türkisch, eins davon reicht" : "Schreib es auf Türkisch"), h("p", { class: "cue" }, c.de)], [el]);
     setTimeout(() => input.focus({ preventScroll: true }), 60);
-    ready(() => {
-      if (!input.value.trim()) {
+    ready((skip) => {
+      if (!input.value.trim() && !skip) {
         input.focus();
         return null;
       }
       input.disabled = true;
-      return result(check(input.value, c.tr), input.value);
+      if (skip) return { ...result("wrong", ""), ...SKIPPED };
+      const known = c.also?.some((x) => normalize(x) === normalize(input.value));
+      return { ...result(known ? "right" : check(input.value, c.tr), input.value), open: true };
     });
   };
 }
@@ -337,6 +355,8 @@ export function play(queue: Item[], opts: RoundOpts) {
   function settle(item: Item, o: Outcome) {
     const ok = o.verdict !== "wrong";
     const again = retried.has(item);
+    const before = item.t === "card" ? item.card.m : null;
+    let slip: Mistake | null = null;
     if (!again) {
       res.total++;
       if (ok) res.right++;
@@ -369,9 +389,11 @@ export function play(queue: Item[], opts: RoundOpts) {
         };
         app.S.log.mistakes.push(m);
         res.slips.push(m);
+        slip = m;
       }
       save("skills", "log");
       if (item.t === "card") save("deck");
+      opts.onAnswer?.();
     }
     streak = ok ? streak + 1 : 0;
     res.bestStreak = Math.max(res.bestStreak, streak);
@@ -386,10 +408,31 @@ export function play(queue: Item[], opts: RoundOpts) {
       items.push(item);
     }
     const head = o.verdict === "right" ? pick(PRAISE) : o.verdict === "almost" ? (o.err === "letters" ? "Fast! Achte auf die Buchstaben" : "Fast!") : o.head ?? (o.err && ERR_HEAD[o.err]) ?? "Noch nicht ganz";
+    /** The learner insists: count it, remember this wording, and don't ask again in this round. */
+    const insist = () => {
+      if (item.t !== "card") return;
+      const c = item.card;
+      c.also = [...(c.also ?? []), o.given.trim()].slice(-5);
+      if (!again && before) {
+        c.m = review(before, 3);
+        res.right++;
+        const x = res.cards.find((y) => y.card === c && !y.ok);
+        if (x) x.ok = true;
+        app.S.log.mistakes = app.S.log.mistakes.filter((y) => y !== slip);
+        res.slips = res.slips.filter((y) => y !== slip);
+      }
+      const j = items.indexOf(item, i + 1);
+      if (j > 0) items.splice(j, 1);
+      save("deck", "log");
+      toast("Gemerkt, zählt als richtig", "accept");
+      next();
+    };
+    box.classList.add("settled", ok ? "is-ok" : "is-no");
     const go2 = h("button", { class: "btn wide", type: "button", onclick: next }, "Weiter");
     foot.className = `foot fb ${o.verdict}`;
     foot.replaceChildren(
-      h("div", { class: "fb-text", role: "status" }, h("strong", {}, head), (o.verdict !== "right" || (item.t === "ex" && item.ex.k !== "order")) && h("div", { class: "fb-answer" }, o.answer), o.why && h("p", {}, o.why), !ok && item.t === "ex" && whyPicture(item.ex, o.given, o.err)),
+      h("div", { class: "fb-text", role: "status" }, h("strong", {}, head), (o.verdict !== "right" || (item.t === "ex" && item.ex.k !== "order")) && h("div", { class: "fb-answer" }, o.answer), o.why && h("p", {}, o.why), !ok && item.t === "ex" && whyPicture(item.ex, o.given, o.err),
+        !ok && o.open && h("button", { class: "link", type: "button", onclick: insist }, "Meine Antwort stimmt auch")),
       h("div", { class: "row" }, askBtn(() => o.about), go2),
     );
     // A focused button that was just disabled swallows key presses, so move the focus on.
@@ -425,16 +468,16 @@ export function play(queue: Item[], opts: RoundOpts) {
       return;
     }
 
-    let checker: (() => Outcome | null) | null = null;
+    let checker: Checker | null = null;
     let settled = false;
     const finish = (o: Outcome) => {
       if (settled) return;
       settled = true;
       settle(item, o);
     };
-    const run = () => {
+    const run = (skip = false) => {
       if (settled || !checker) return;
-      const o = checker();
+      const o = checker(skip);
       if (o) return finish(o);
       sound("nudge");
       box.classList.remove("nudge");
@@ -444,10 +487,11 @@ export function play(queue: Item[], opts: RoundOpts) {
     };
     const hint = h("p", { class: "hint", role: "status" });
     const draw = item.t === "ex" ? drawExercise(item.ex) : drawCard(item.card, item.mode);
-    box.addEventListener("enter", run);
+    box.addEventListener("enter", () => run());
     draw(box, (c) => (checker = c), finish);
     if (step && !(item.t === "ex" && item.ex.k === "see")) box.firstElementChild!.append(h("div", { class: "corner" }, streak >= 3 && steam(), dish(step.id)));
-    if (checker) foot.append(hint, h("button", { class: "btn wide", type: "button", onclick: run }, "Prüfen"));
+    if (retried.has(item)) box.firstElementChild!.prepend(h("p", { class: "again" }, icon("undo", 16), "Noch einmal"));
+    if (checker) foot.append(hint, h("div", { class: "row" }, h("button", { class: "btn ghost", type: "button", onclick: () => run(true) }, "Weiß ich nicht"), h("button", { class: "btn wide", type: "button", onclick: () => run() }, "Prüfen")));
     setKey((e) => {
       if (document.querySelector("dialog[open]")) return;
       if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) {

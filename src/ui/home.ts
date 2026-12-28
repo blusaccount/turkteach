@@ -39,7 +39,7 @@ function plate(id: StepId, next: StepId | null): HTMLElement {
   },
     h("span", { class: "ringed" }, learned && !cold && steam(), dish(id), h("span", { class: "tag", lang: "tr" }, s.tag)),
     h("b", {}, s.title),
-    (cold || id === next) && h("small", {}, cold ? "wird kalt" : "als Nächstes"));
+    (cold || id === next || (!learned && k?.at)) && h("small", {}, cold ? "wird kalt" : k?.at ? "angefangen" : "als Nächstes"));
 }
 
 /** Four courses side by side; swipe or tap. The cloth takes the colour of the course. */
@@ -95,7 +95,7 @@ function view(): HTMLElement {
     h("div", { class: "week", role: "img", "aria-label": `Diese Woche an ${days.filter((d) => d.n).length} Tagen geübt` },
       days.map((d, i) => h("div", { class: `day ${d.today ? "today" : ""} ${d.future ? "future" : ""}` }, teaGlass(Math.min(1, d.n / 12)), h("small", {}, DAY_DE[i])))),
     tabs, table,
-    h("button", { type: "button", class: "start", onclick: startDaily }, h("b", {}, "Los!"), h("span", {}, none ? "Erste Lektion" : "10 Minuten gemischt"), icon("next", 24)));
+    h("button", { type: "button", class: "start", onclick: startDaily }, h("b", {}, "Los!"), h("span", {}, none ? (S.skills.steps[STEPS[0].id]?.at ? "Lektion fortsetzen" : "Erste Lektion") : `${dailyRound(S).length} Aufgaben gemischt`), icon("next", 24)));
   paint(cover);
 
   return h("div", { class: "home" }, cover,

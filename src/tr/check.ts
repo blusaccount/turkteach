@@ -28,6 +28,15 @@ export function lev(a: string, b: string): number {
   return prev[b.length];
 }
 
+/** What the verb must end in for a pronoun in front of it to be right. */
+const SPOKEN_FOR: [string, RegExp][] = [["ben ", /m$/], ["sen ", /n$/], ["biz ", /(k|[ıiuü]z)$/], ["siz ", /n[ıiuü]z$/]];
+/** Turkish may leave out ben, sen, biz, siz: the ending already says who. "Sen iyiyim" stays wrong. */
+const unspoken = (s: string) => {
+  const p = SPOKEN_FOR.find(([w, end]) => s.startsWith(w) && end.test(s));
+  return p ? s.slice(p[0].length) : s;
+};
+const joined = (s: string) => fold(s).replace(/ /g, "");
+
 /** Accepts any of the alternatives in "A / B". `strict` refuses missing Turkish letters. */
 export function check(given: string, expected: string, opts: { strict?: boolean } = {}): Verdict {
   const g = normalize(given);
@@ -37,8 +46,9 @@ export function check(given: string, expected: string, opts: { strict?: boolean 
   // A missing apostrophe is a spelling detail, not a grammar mistake.
   if (options.some((o) => o.replace(/'/g, "") === g.replace(/'/g, ""))) return "almost";
   if (opts.strict) return "wrong";
-  for (const o of options) {
-    if (fold(o) === fold(g)) return "almost";
+  if (options.some((o) => unspoken(o) === unspoken(g))) return "right";
+  for (const o of options.flatMap((x) => [x, unspoken(x)])) {
+    if (joined(o) === joined(unspoken(g)) || joined(o) === joined(g)) return "almost";
     if (o.length > 6 && lev(fold(o), fold(g)) <= 1) return "almost";
   }
   return "wrong";

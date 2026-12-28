@@ -47,12 +47,11 @@ function run(m: Mode) {
   let best = 0;
   let hits = 0;
   let n = 0;
-  let locked = false;
+  let locked = true;
   let left = SECONDS * 1000;
   let last = performance.now();
   let timer = 0;
   let second = SECONDS;
-  sound("start");
 
   const clock = h("div", { class: "bar time" }, h("i"));
   const points = h("output", { class: "points" }, "0");
@@ -61,12 +60,31 @@ function run(m: Mode) {
   const btns = m.options.map((o, i) => h("button", { class: `opt big o${i}`, type: "button", lang: "tr", onclick: () => answer(o) }, "-" + o));
   stage("sprint", h("header", { class: "stagebar" }, iconBtn("close", "Sprint beenden", () => finish(true)), clock, points), h("div", { class: "box full" }, h("section", { class: "ask" }, comboEl, word)), h("footer", { class: `foot sprintkeys n${m.options.length}` }, btns));
 
+  /** Three, two, one: before the start, and again when you come back to the app. */
+  let counting = 0;
+  const countdown = (from = 3) => {
+    locked = true;
+    clearTimeout(counting);
+    btns.forEach((b) => (b.disabled = from > 0));
+    if (!from) {
+      last = performance.now();
+      locked = false;
+      sound("start");
+      return draw();
+    }
+    sound("tick", from);
+    word.className = "sprintword count";
+    word.replaceChildren(String(from));
+    counting = window.setTimeout(() => countdown(from - 1), 700);
+  };
+
   const draw = () => {
     if (!deck.length) deck = shuffle(words);
     word.className = "sprintword";
     word.replaceChildren(...vowelTrace(deck[0].w.text).map((c) => h("span", { class: c.last ? "lastv" : "" }, c.ch)), h("span", { class: "gap" }, " "));
   };
 
+  let resting = 0;
   function answer(o: string) {
     if (locked || left <= 0) return;
     const { form } = deck[0];
@@ -87,7 +105,7 @@ function run(m: Mode) {
     locked = true;
     word.className = `sprintword ${ok ? "yes" : "nope"}`;
     word.replaceChildren(h("span", { class: "blocks" }, h("span", { class: "bw" }, segs.map((s) => block(s.t, s.role)))));
-    setTimeout(() => {
+    resting = window.setTimeout(() => {
       locked = false;
       deck.shift();
       if (left > 0) draw();
@@ -99,6 +117,19 @@ function run(m: Mode) {
     if (i >= 0 && i < m.options.length) answer(m.options[i]);
   };
   document.addEventListener("keydown", onKey);
+  // Leaving the app stops the clock.
+  const onLeave = () => {
+    if (left <= 0) return;
+    if (document.hidden) {
+      clearTimeout(counting);
+      clearTimeout(resting);
+      if (locked && !word.classList.contains("count")) deck.shift();
+      if (!deck.length) deck = shuffle(words);
+      locked = true;
+      word.className = "sprintword count";
+    } else countdown();
+  };
+  document.addEventListener("visibilitychange", onLeave);
 
   const tick = () => {
     const now = performance.now();
@@ -118,7 +149,10 @@ function run(m: Mode) {
 
   function finish(quit: boolean) {
     clearInterval(timer);
+    clearTimeout(counting);
+    clearTimeout(resting);
     document.removeEventListener("keydown", onKey);
+    document.removeEventListener("visibilitychange", onLeave);
     const old = app.S.skills.best[m.id] ?? 0;
     if (score > old) app.S.skills.best[m.id] = score;
     for (let i = 0; i < Math.floor(n / 5); i++) countAnswer();
@@ -128,10 +162,10 @@ function run(m: Mode) {
     sound(score > old ? "record" : "done", 0, 0.55);
     stage("end",
       h("div", { class: "end-art score" }, h("b", {}, String(score))),
-      h("h1", {}, score > old ? "Neuer Rekord!" : "Super!"),
-      h("p", { class: "muted" }, `${hits} von ${n} richtig, längste Serie ${best}${old && score <= old ? `, Rekord ${old}` : ""}`),
+      h("h1", {}, score > old ? "Neuer Rekord!" : !n ? "Zeit um!" : hits / n >= 0.7 ? "Super!" : hits / n >= 0.4 ? "Gut gemacht!" : "Das wird noch!"),
+      n > 0 && h("p", { class: "muted" }, `${hits} von ${n} richtig, längste Serie ${best}${old && score <= old ? `, Rekord ${old}` : ""}`),
       h("div", { class: "col" }, h("button", { class: "btn", type: "button", onclick: () => run(m) }, "Noch mal"), h("button", { class: "btn ghost", type: "button", onclick: cheat }, "Spickzettel"), h("button", { class: "btn ghost", type: "button", onclick: () => go() }, "Fertig")),
     );
   }
-  draw();
+  countdown();
 }

@@ -157,7 +157,7 @@
 /* the card */
 .lesson .ask.see { min-height: 0; padding-bottom: 22px; gap: 6px; }
 .ask.see h2 { font-size: 28px; max-width: none; }
-.ask.see .task { font-size: 18px; max-width: none; color: #ffd27a; }
+.ask.see .task { font-size: 18px; max-width: none; color: #ffe0a0; }
 .act.see { gap: 12px; padding-top: 16px; }
 .mv-say { display: flex; gap: 10px; align-items: flex-start; min-height: 74px; font-size: 21px; font-weight: 600; }
 .mv-say:empty::before { content: ""; }

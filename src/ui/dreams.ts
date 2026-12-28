@@ -1,7 +1,7 @@
 // Dreaming: Claude looks back over many rounds, proposes changes with evidence, a second
 // pass proofreads them, and you decide. Later the app measures whether it helped.
 
-import { addCard, app, go, room, save, sheet, toast } from "../app";
+import { addCard, app, go, refreshTabs, room, save, sheet, toast } from "../app";
 import { dream, dreamInGerman, dreamMaterial, DREAM_READY } from "../ai";
 import { stepOf } from "../content/steps";
 import { errorText } from "../platform";
@@ -21,7 +21,7 @@ let running: AbortController | null = null;
 let phase: "" | "read" | "check" = "";
 let error = "";
 
-const redraw = () => app.tab === "dreams" && document.querySelector(".room-dreams") && go("dreams");
+const redraw = () => app.tab === "dreams" && document.querySelector(".room-dreams") && go("dreams", true);
 
 export async function startDream() {
   if (running || !app.P.sample) return;
@@ -41,7 +41,9 @@ export async function startDream() {
   }
   running = null;
   phase = "";
-  if (document.querySelector(".room")) go(app.tab);
+  // Home and dreams show the result themselves. Elsewhere only the mark on the tab changes.
+  if (document.querySelector(".room-dreams, .room-table")) go(app.tab, true);
+  else refreshTabs();
 }
 
 /** Dream on its own when there is enough new material and the last one was a day ago. */
@@ -89,10 +91,18 @@ function review(p: DreamProposal): HTMLElement {
   };
   const drop = () => {
     const f = app.S.profile;
-    f.dreams.push({ at: Date.now(), summary: p.summary, note: p.note, accepted: 0, rejected: on.size });
+    const at = Date.now();
+    f.dreams.push({ at, summary: p.summary, note: p.note, accepted: 0, rejected: on.size });
     f.pending = null;
     save("profile");
     go("dreams");
+    toast("Vorschläge verworfen", "drop", () => {
+      const now = app.S.profile;
+      now.dreams = now.dreams.filter((x) => x.at !== at);
+      now.pending ??= p;
+      save("profile");
+      if (document.querySelector(".room")) go("dreams");
+    });
   };
 
   const german = h("button", { class: "btn ghost", type: "button", onclick: async () => {
@@ -178,7 +188,7 @@ function view(): HTMLElement {
       f.memories.length > 0 && h("section", {}, h("h2", {}, "Was ich über dich weiß"), h("ul", { class: "mem" }, f.memories.map((x) =>
         h("li", {}, h("details", {}, h("summary", {}, icon(KIND[x.kind][0], 20), h("span", {}, x.text)),
           h("div", { class: "more" }, x.evidence.map((e) => h("p", { class: "quote", lang: "tr" }, e)),
-            h("button", { class: "btn small ghost", type: "button", "data-snd": "drop", onclick: () => { f.history.push({ at: Date.now(), reason: "Vor dem Löschen", level: f.level, memories: f.memories }); f.memories = f.memories.filter((y) => y !== x); save("profile"); go("dreams"); } }, icon("trash", 18), "Stimmt nicht, vergessen")))))),
+            h("button", { class: "btn small ghost", type: "button", "data-snd": "drop", onclick: () => { f.history.push({ at: Date.now(), reason: "Vor dem Löschen", level: f.level, memories: f.memories }); f.memories = f.memories.filter((y) => y !== x); save("profile"); go("dreams", true); toast("Vergessen", "drop", () => { const now = app.S.profile; if (!now.memories.some((y) => y.id === x.id)) now.memories = [...now.memories, x]; save("profile"); redraw(); }); } }, icon("trash", 18), "Stimmt nicht, vergessen")))))),
         f.history.length > 0 && h("button", { class: "link", type: "button", onclick: memorySheet }, "Frühere Stände")),
       f.dreams.some((d) => d.accepted) && h("section", {}, h("h2", {}, "Hat es geholfen?"), [...f.dreams].reverse().filter((d) => d.accepted).slice(0, 5).map((d) =>
         h("article", { class: "past" }, h("header", {}, h("b", {}, new Date(d.at).toLocaleDateString("de-DE", { day: "numeric", month: "long" })), h("small", {}, `${d.accepted} übernommen`)), h("p", {}, d.summary), effect(d)))),
