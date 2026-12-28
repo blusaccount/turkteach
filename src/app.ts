@@ -7,6 +7,7 @@ import { cardId } from "./content/phrases";
 import { dayKey, dueCards } from "./state";
 import { freshMemo } from "./learn/fsrs";
 import { setPeople } from "./tr/lexicon";
+import { sound, type SoundName } from "./sound";
 import { h, icon, iconBtn, type Child } from "./ui/dom";
 
 export type Tab = "table" | "words" | "family" | "dreams";
@@ -108,17 +109,23 @@ export function stage(cls: string, ...children: Child[]): HTMLElement {
 
 export function sheet(title: string, ...children: Child[]): HTMLDialogElement {
   const d = h("dialog", { class: "sheet", "aria-label": title });
-  const close = () => d.close();
+  const close = () => {
+    sound("close");
+    d.close();
+  };
   d.append(h("div", { class: "sheet-in" }, h("header", {}, h("h2", {}, title), iconBtn("close", "Schließen", close)), h("div", { class: "sheet-body" }, ...children)));
   d.addEventListener("click", (e) => e.target === d && close());
+  d.addEventListener("cancel", () => sound("close")); // Escape
   d.addEventListener("close", () => d.remove());
   document.body.append(d);
   d.showModal();
+  sound("open");
   return d;
 }
 
 let toastTimer = 0;
-export function toast(text: string) {
+export function toast(text: string, snd: SoundName = "note") {
+  sound(snd);
   document.querySelector(".toast")?.remove();
   const t = h("div", { class: "toast", role: "status" }, text);
   document.body.append(t);

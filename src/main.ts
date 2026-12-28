@@ -3,6 +3,7 @@ import "./visuals.css";
 import { app, boot, go, load, root, type Tab } from "./app";
 import { h } from "./ui/dom";
 import { teaGlass } from "./ui/art";
+import { startSound } from "./sound";
 import "./ui/home";
 import "./ui/words";
 import "./ui/family";
@@ -46,6 +47,7 @@ document.addEventListener("visibilitychange", async () => {
 });
 window.addEventListener("pagehide", () => app.store?.flush());
 
+startSound(() => app.S?.profile.sounds ?? true);
 hot?.snapshot?.(() => ({ tab: app.tab }));
 if (hot?.ready) hot.ready(start);
 else start(hot?.data);

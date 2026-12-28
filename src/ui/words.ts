@@ -29,7 +29,7 @@ function cardRow(c: Card, refresh: () => void): HTMLElement {
       c.source !== "starter" && h("button", { class: "btn ghost small", type: "button", onclick: () => {
         app.S.cards = app.S.cards.filter((x) => x !== c);
         save("deck");
-        toast("Karte entfernt");
+        toast("Karte entfernt", "drop");
         refresh();
       } }, icon("trash", 18), "Entfernen"),
       !c.note && c.source === "starter" && h("p", { class: "muted" }, c.m.reps ? `Nächstes Mal: ${new Date(c.m.due).toLocaleDateString("de-DE", { day: "numeric", month: "long" })}` : "Noch nicht geübt."))));
@@ -48,10 +48,10 @@ function addSheet() {
     if (!tr.input.value.trim()) return tr.input.focus();
     if (!de.value.trim()) return de.focus();
     if (addCard({ tr: tr.input.value, de: de.value, topic: "Eigene" }, "own")) {
-      toast("Zu den Karten gelegt");
+      toast("Zu den Karten gelegt", "card");
       d.close();
       refreshRoom();
-    } else toast("Diese Karte gibt es schon");
+    } else toast("Diese Karte gibt es schon", "nudge");
   };
   const tr = turkishInput("new-tr", "Auf Türkisch", () => de.focus(), undefined, false);
   tr.input.placeholder = "Auf Türkisch";

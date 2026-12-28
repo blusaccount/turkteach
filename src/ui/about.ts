@@ -63,7 +63,7 @@ export function aboutSheet() {
         meetPeople();
         save("profile");
         d.close();
-        toast("Schön, euch kennenzulernen!");
+        toast("Schön, euch kennenzulernen!", "accept");
       } }, "Fertig")));
   d.addEventListener("close", () => document.querySelector(".room") && go());
 }

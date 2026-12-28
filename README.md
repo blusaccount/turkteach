@@ -72,6 +72,7 @@ To publish a new version, build and publish `dist/artifact.html` to the same art
 - `src/state.ts` what is remembered, and applying or measuring dreams
 - `src/store.ts` loading, saving and carrying over the first version's data
 - `src/ai.ts` everything that asks Claude, and the checks on what comes back
+- `src/sound.ts` every sound, made with Web Audio; one listener gives all buttons a default, moments such as a right answer call `sound()` themselves
 - `src/ui/` the screens, with `art` (dishes) and `people` (family portraits); `src/app.ts` holds them together
 - `src/ui/scenes/` the pictures that explain (`art` draws, `index` makes them playable, `why` picks one for a mistake); which picture asks what is in `src/content/visuals.ts`, the research and the rules for them in `docs/visuals.md`
 - `scripts/build-artifact.mjs` inlines the build into one page

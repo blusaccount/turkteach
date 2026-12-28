@@ -17,6 +17,7 @@ import { endScreen } from "./end";
 import { cheat } from "./rules";
 import { picture } from "./scenes";
 import { whyPicture } from "./scenes/why";
+import { sound } from "../sound";
 
 export interface RoundResult {
   right: number;
@@ -108,7 +109,9 @@ function tileLine(tiles: string[], cls: string, sep: string, start = ""): { line
   const tray = h("div", { class: `tray ${cls}` }, tiles.map((t) => {
     const b: HTMLButtonElement = h("button", { class: "tile", type: "button", lang: "tr", onclick: () => {
       b.disabled = true;
+      sound("place", chosen.length);
       const c: HTMLButtonElement = h("button", { class: "tile in", type: "button", lang: "tr", "aria-label": `${t} entfernen`, onclick: () => {
+        sound("lift");
         chosen.splice(chosen.indexOf(c), 1);
         c.remove();
         back.get(c)!.disabled = false;
@@ -289,6 +292,7 @@ export function play(queue: Item[], opts: RoundOpts) {
   let i = 0;
   let streak = 0;
   let onKey: ((e: KeyboardEvent) => void) | null = null;
+  sound("start");
 
   const bar = h("div", { class: "bar", role: "progressbar", "aria-label": "Fortschritt" }, h("i"));
   const combo = h("span", { class: "combo", "aria-live": "polite" });
@@ -319,7 +323,10 @@ export function play(queue: Item[], opts: RoundOpts) {
 
   function next() {
     i++;
-    if (i < items.length) return show();
+    if (i < items.length) {
+      sound("next");
+      return show();
+    }
     if (onKey) document.removeEventListener("keydown", onKey);
     opts.onEnd?.(res);
     closeBlock(app.S.skills, res.steps);
@@ -368,6 +375,10 @@ export function play(queue: Item[], opts: RoundOpts) {
     }
     streak = ok ? streak + 1 : 0;
     res.bestStreak = Math.max(res.bestStreak, streak);
+    // Each right answer in a row climbs one note; every fifth gets a drum roll.
+    if (o.verdict === "right") sound("right", Math.min(streak - 1, 6));
+    else sound(o.verdict);
+    if (ok && streak % 5 === 0) sound("streak", 0, 0.3);
     combo.textContent = streak >= 3 ? `${streak}×` : "";
     combo.classList.toggle("on", streak >= 3);
     if (!ok && !again) {
@@ -425,6 +436,7 @@ export function play(queue: Item[], opts: RoundOpts) {
       if (settled || !checker) return;
       const o = checker();
       if (o) return finish(o);
+      sound("nudge");
       box.classList.remove("nudge");
       void box.offsetWidth;
       box.classList.add("nudge");

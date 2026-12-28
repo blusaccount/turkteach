@@ -6,6 +6,7 @@ import { errorText } from "../platform";
 import { block, ROLE_DE } from "./blocks";
 import { askSheet } from "./ask";
 import { h, iconBtn } from "./dom";
+import { errorSound, sound } from "../sound";
 
 const SAMPLES = ["Napıyosun? Akşama bize gelsene", "Annem seni yemeğe bekliyor", "Yarın işten sonra görüşelim mi?"];
 
@@ -27,10 +28,13 @@ export function xrayView() {
     if (!app.P.sample) return out.replaceChildren(h("p", { class: "notice" }, "Das Röntgen macht Claude. Öffne die App in claude.ai."));
     ctl = new AbortController();
     btn.textContent = "Anhalten";
+    sound("scan");
     out.replaceChildren(h("div", { class: "scan", lang: "tr" }, h("p", {}, text), h("i")));
     try {
       out.replaceChildren(show(await xray(app.P.sample, app.S, text, ctl.signal)));
+      sound("reveal");
     } catch (e) {
+      errorSound(e);
       out.replaceChildren(h("p", { class: "notice" }, errorText(e)));
     }
     ctl = null;
@@ -48,7 +52,7 @@ function show(x: Xray): HTMLElement {
       h("p", {}, h("b", {}, w.de)),
       w.base && w.base !== w.w ? h("p", { class: "muted" }, "Grundform: ", h("span", { lang: "tr" }, w.base)) : "",
       h("div", { class: "row" },
-        h("button", { class: "btn small ghost", type: "button", onclick: () => toast(addCard({ tr: w.base || w.w, de: w.de, note: x.tr.length < 90 ? `Aus: ${x.tr}` : undefined, topic: "Aus Nachrichten" }, "xray") ? "Zu den Karten gelegt" : "Gibt es schon") }, "Als Karte merken"),
+        h("button", { class: "btn small ghost", type: "button", onclick: () => (addCard({ tr: w.base || w.w, de: w.de, note: x.tr.length < 90 ? `Aus: ${x.tr}` : undefined, topic: "Aus Nachrichten" }, "xray") ? toast("Zu den Karten gelegt", "card") : toast("Gibt es schon", "nudge")) }, "Als Karte merken"),
         h("button", { class: "btn small ghost", type: "button", onclick: () => askSheet(`„${w.w}“ im Satz: ${x.tr}`) }, "Fragen")));
   };
   const words = h("div", { class: "xr-words", lang: "tr" }, x.words.map((w) => {
