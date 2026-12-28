@@ -16,6 +16,8 @@ export interface Card {
   source: "starter" | "chat" | "dream" | "xray" | "own";
   added: number;
   m: Memo;
+  /** Other ways to say it that the learner insisted on. */
+  also?: string[];
 }
 
 export const starterCards = (): Card[] =>
@@ -38,6 +40,8 @@ export const isKnown = (c: Card) => c.m.s >= 7;
 export interface Skill {
   /** When the lesson was finished, 0 = not yet. */
   learned: number;
+  /** Unfinished lesson: cards seen, then exercises answered on top. */
+  at?: number;
   m: Memo;
   /** Recent answers, newest last: epoch minutes × 2, plus 1 if right. */
   hist: number[];
@@ -148,6 +152,26 @@ export interface Session {
   at: number;
   scenario: string;
   turns: { who: "you" | "them"; tr: string }[];
+}
+
+/** One line of a chat, with everything needed to draw it again. */
+export interface Turn {
+  who: "you" | "them";
+  tr: string;
+  de?: string;
+  fix?: { said: string; better: string; why: string; de?: string } | null;
+  fine?: boolean;
+  phrases?: { tr: string; de: string }[];
+  /** When a mistake in this line was noted, to find it again in the log. */
+  noted?: number;
+}
+/** A chat that was left without finishing it. */
+export interface OpenChat {
+  at: number;
+  title: string;
+  turns: Turn[];
+  done: number[];
+  hint: { tr: string; de: string } | null;
 }
 
 export interface Scenario {
@@ -271,6 +295,7 @@ export interface Log {
   mistakes: Mistake[];
   sessions: Session[];
   reviews: number;
+  chats?: OpenChat[];
 }
 
 export interface AppState {

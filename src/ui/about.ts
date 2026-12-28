@@ -43,6 +43,22 @@ export function aboutSheet() {
   const visit = h("input", { id: "visit", class: "field", type: "date" });
   visit.value = f.about.visit;
 
+  // Closing saves, whichever way: nothing typed here gets lost.
+  const state = () => JSON.stringify([me.i.value.trim(), her.i.value.trim(), [...people].map(([r, n]) => [r, n.trim()]), [...likes], visit.value]);
+  const before = state();
+  const commit = (finished: boolean) => {
+    const first = !app.S.profile.about.at;
+    if (state() === before && !(finished && first)) return;
+    const p = app.S.profile;
+    p.learnerName = me.i.value.trim();
+    p.partnerName = her.i.value.trim();
+    p.about = { at: Date.now(), family: [...people].map(([role, name]) => ({ role, name: name.trim() })), likes: [...likes], visit: visit.value };
+    meetPeople();
+    save("profile");
+    toast(first ? "Schön, euch kennenzulernen!" : "Gespeichert", first ? "accept" : "note");
+  };
+  let finished = false;
+
   const d: HTMLDialogElement = sheet("Über euch",
     h("div", { class: "col about-form" },
       me.el, her.el,
@@ -57,13 +73,11 @@ export function aboutSheet() {
       h("div", { class: "chips" }, LIKES.map((x) => toggle(x, likes.has(x), (on) => (on ? likes.add(x) : likes.delete(x))))),
       h("label", { class: "lab", for: "visit" }, "Nächster Besuch bei ihnen", visit),
       h("button", { class: "btn wide", type: "button", onclick: () => {
-        f.learnerName = me.i.value.trim();
-        f.partnerName = her.i.value.trim();
-        f.about = { at: Date.now(), family: [...people].map(([role, name]) => ({ role, name: name.trim() })), likes: [...likes], visit: visit.value };
-        meetPeople();
-        save("profile");
+        finished = true;
         d.close();
-        toast("Schön, euch kennenzulernen!", "accept");
       } }, "Fertig")));
-  d.addEventListener("close", () => document.querySelector(".room") && go());
+  d.addEventListener("close", () => {
+    commit(finished);
+    if (document.querySelector(".room")) go();
+  });
 }

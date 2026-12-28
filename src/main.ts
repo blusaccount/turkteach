@@ -36,10 +36,10 @@ document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState === "hidden") {
     away = Date.now();
     app.store.flush();
-  } else if (away && Date.now() - away > 10 * 60_000 && document.querySelector(".room")) {
+  } else if (away && Date.now() - away > 10 * 60_000 && document.querySelector(".room") && !document.querySelector("dialog[open]")) {
     try {
       await load();
-      if (document.querySelector(".room")) go(app.tab);
+      if (document.querySelector(".room")) go(app.tab, true);
     } catch {
       /* keep what we have */
     }

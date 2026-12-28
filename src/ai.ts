@@ -5,7 +5,7 @@
 // sanity check, and everything a dream proposes is proofread by a second, separate call.
 
 import type { Sample } from "./platform";
-import type { AppState, Drill, DreamProposal, Memory, MemoryChange, Scenario } from "./state";
+import type { AppState, Drill, DreamProposal, Memory, MemoryChange, Scenario, Turn } from "./state";
 import { daysToVisit, learnedSteps, ruleTally, skill, tally, tallyFresh, topSlips } from "./state";
 import { misspelt } from "./tr/verify";
 import { STEPS, stepOf, type StepId } from "./content/steps";
@@ -55,13 +55,6 @@ export interface Correction {
   why: string;
   /** German meaning of the corrected line, for a flashcard. */
   de?: string;
-}
-export interface Turn {
-  who: "you" | "them";
-  tr: string;
-  de?: string;
-  fix?: Correction | null;
-  fine?: boolean;
 }
 export interface ChatReply {
   reply_tr: string;

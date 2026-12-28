@@ -12,10 +12,12 @@ It runs as a **claude.ai artifact**, so the Claude features use your normal Clau
 
 | Tab | What it does |
 | --- | --- |
-| **Lernen** | A table with 16 dishes in four courses; swipe or tap to change the course. Each dish is one grammar step, from the plural (simit) to the way people really text (Türk kahvesi). A plate fills as your answers get more accurate and goes cold when it's time to come back. *Los!* starts a mixed round of about ten minutes, *Wackelt* practises the rule you break most, and *Sprint* is 60 seconds of vowel harmony, *Satz-Röntgen* opens from here too. |
+| **Lernen** | A table with 16 dishes in four courses; swipe or tap to change the course. Each dish is one grammar step, from the plural (simit) to the way people really text (Türk kahvesi). A plate fills as your answers get more accurate and goes cold when it's time to come back. *Los!* starts a mixed round and says how many exercises it has, *Wackelt* practises the rule you break most, and *Sprint* is 60 seconds of vowel harmony, *Satz-Röntgen* opens from here too. |
 | **Wörter** | 223 cards in topics, plus your own. New cards are shown first, then recalled by typing. Scheduling is FSRS-6. |
 | **Familie** | Written role-play with Claude as a member of the family, with three missions per scene. Corrections can be challenged ("Stimmt das?"), which asks for a second opinion. *Satz-Röntgen* takes a message you received and splits every word into its building blocks. |
 | **Träume** | What the app has noticed about you, what it suggests, and whether earlier suggestions helped. |
+
+Nothing is lost by leaving: a lesson goes on where you stopped, a chat stays open, every window saves when it closes, and the browser's back button goes one level up instead of out of the app.
 
 There's no streak to lose: a week shows tea glasses that fill, and an empty day stays empty without a penalty.
 

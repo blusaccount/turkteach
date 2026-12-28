@@ -27,6 +27,8 @@ export interface Store {
   save(name: DocName, data: object): void;
   /** Write anything still waiting, e.g. before the page goes away. */
   flush(): void;
+  /** Hears whether saving works: false when a write fails, true once everything is through again. */
+  onSaved?: (ok: boolean) => void;
 }
 
 const LS = "turkteach:";
@@ -58,6 +60,7 @@ function localStore(): Store {
 }
 
 function remoteStore(db: Platform["db"], uid: string): Store {
+  const failed = new Set<DocName>();
   const col = db.collection(`data/users/${uid}`);
   // One write in flight per document; later saves replace a waiting one.
   const waiting = new Map<DocName, object>();
@@ -72,8 +75,11 @@ function remoteStore(db: Platform["db"], uid: string): Store {
     inflight.add(name);
     try {
       await col.doc(name).set(data);
+      if (failed.delete(name) && !failed.size) store.onSaved?.(true);
     } catch (e) {
       console.warn("save failed", name, e);
+      failed.add(name);
+      store.onSaved?.(false);
       if (!waiting.has(name)) {
         waiting.set(name, data);
         timers.set(name, window.setTimeout(() => push(name), 15_000));
@@ -85,7 +91,7 @@ function remoteStore(db: Platform["db"], uid: string): Store {
     if (waiting.has(name)) push(name);
   }
 
-  return {
+  const store: Store = {
     remote: true,
     async read(names) {
       const out: Raw = {};
@@ -113,17 +119,33 @@ function remoteStore(db: Platform["db"], uid: string): Store {
       }
     },
   };
+  return store;
 }
+
+/** Set once progress has come from claude.ai: from then on an empty start is an error, not a new learner. */
+const SEEN = LS + "remote";
+const seenRemote = () => {
+  try {
+    return localStorage.getItem(SEEN) === "1";
+  } catch {
+    return false;
+  }
+};
 
 export async function openStore(p: Platform): Promise<Store> {
   if (p.db && p.user) {
-    try {
-      const uid = await p.user.id();
-      if (uid) return remoteStore(p.db, uid);
-    } catch {
-      /* fall through */
+    // A failure here must not look like an empty app, so it is passed on after a second try.
+    const uid = await p.user.id().catch(() => new Promise((r) => setTimeout(r, 800)).then(() => p.user.id()));
+    if (uid) {
+      try {
+        localStorage.setItem(SEEN, "1");
+      } catch {
+        /* storage unavailable */
+      }
+      return remoteStore(p.db, uid);
     }
   }
+  if (seenRemote()) throw new Error("no access to the saved progress");
   return localStore();
 }
 
@@ -137,7 +159,7 @@ export function mergeDeck(saved: Partial<Card>[]): Card[] {
   const out = starterCards().map((c) => {
     const s = by.get(c.id);
     by.delete(c.id);
-    return s ? { ...c, m: { ...freshMemo(), ...s.m } } : c;
+    return s ? { ...c, m: { ...freshMemo(), ...s.m }, also: s.also } : c;
   });
   for (const s of by.values()) if (s.tr) out.push({ topic: "Aus Gesprächen", source: "own", added: 0, de: "", ...s, m: { ...freshMemo(), ...s.m } } as Card);
   return out;
@@ -146,13 +168,14 @@ export function mergeDeck(saved: Partial<Card>[]): Card[] {
 /** Starter cards keep only their progress; untouched ones are not stored at all. */
 export const packDeck = (cards: Card[]) => ({
   v: 2,
-  cards: cards.filter((c) => c.source !== "starter" || c.m.reps).map((c) => (c.source === "starter" ? { id: c.id, m: c.m } : c)),
+  cards: cards.filter((c) => c.source !== "starter" || c.m.reps).map((c) => (c.source === "starter" ? { id: c.id, m: c.m, also: c.also } : c)),
 });
 
 export const trimLog = (l: Log): Log => ({
   mistakes: l.mistakes.slice(-300),
   sessions: l.sessions.slice(-30).map((x) => ({ ...x, turns: x.turns.slice(-40) })),
   reviews: l.reviews,
+  chats: (l.chats ?? []).slice(-3).map((x) => ({ ...x, turns: x.turns.slice(-60) })),
 });
 
 const scene = (x: Raw): Scenario => ({
