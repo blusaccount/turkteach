@@ -10,6 +10,7 @@ import { dish, steam, teaGlass } from "./art";
 import { h, svg, type Child } from "./dom";
 import { startLesson } from "./lesson";
 import { play, type RoundOpts, type RoundResult } from "./player";
+import { sound } from "../sound";
 
 const cup = () =>
   svg('<svg viewBox="0 0 120 90"><ellipse cx="60" cy="78" rx="52" ry="9" fill="#d5dfee"/><ellipse cx="60" cy="75" rx="52" ry="9" fill="#fff"/><path d="M28 72c0-34 10-50 32-50s32 16 32 50z" fill="#2b62c9"/><path d="M28 72c0-34 10-50 32-50-14 6-19 26-19 50z" fill="#5a8be6"/><path d="M52 22c0-5 16-5 16 0" stroke="#17408f" stroke-width="4" fill="none"/><path d="M90 40c18-2 18 24 2 24" stroke="#2b62c9" stroke-width="6" fill="none"/></svg>', "cup");
@@ -18,6 +19,7 @@ function fortune(): HTMLElement {
   const [tr, de] = FAL[Math.floor(Math.random() * FAL.length)];
   const box = h("div", { class: "fal" });
   const open = h("button", { class: "falcup", type: "button", onclick: () => {
+    sound("cup");
     const gloss = h("button", { class: "link", type: "button", onclick: () => gloss.replaceWith(h("p", { class: "muted" }, de)) }, "Übersetzen");
     box.replaceChildren(h("p", { class: "faltext", lang: "tr" }, tr), gloss);
   } }, cup(), h("span", {}, "Dreh die Tasse um: Was sagt der Kaffeesatz?"));
@@ -54,6 +56,12 @@ export function endScreen(r: RoundResult, o: RoundOpts) {
 
   const title = o.kind === "step" || o.kind === "test" ? (passed ? "Geschafft!" : "Noch nicht ganz") : r.right / Math.max(1, r.total) > 0.8 ? "Stark gemacht!" : "Gut gemacht!";
 
+  if (passed) sound("learned");
+  else if (o.kind === "test") sound("soso");
+  else {
+    sound("done");
+    if (!step) sound("pour", 0, 0.45);
+  }
   stage("end",
     h("div", { class: "end-art", "data-course": step ? String(step.course) : null }, step ? [passed && steam(), dish(step.id)] : teaGlass(Math.min(1, today / 12), "pour")),
     h("h1", {}, title),

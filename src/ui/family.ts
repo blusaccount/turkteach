@@ -11,6 +11,7 @@ import { NAME, PERSON_COURSE, personOf, portrait, type Person } from "./people";
 import { askSheet } from "./ask";
 import { h, icon, iconBtn } from "./dom";
 import { xrayView } from "./xray";
+import { errorSound, sound } from "../sound";
 
 const played = (title: string) => app.S.log.sessions.some((s) => s.scenario === title);
 
@@ -36,6 +37,7 @@ room("family", view);
 
 function openChat(scene: Scenario) {
   const person = personOf(scene);
+  sound("knock");
   const turns: Turn[] = [];
   let done: number[] = [];
   let hint: { tr: string; de: string } | null = null;
@@ -72,7 +74,7 @@ function openChat(scene: Scenario) {
 
   function showHint() {
     if (hintBox.firstChild) return hintBox.replaceChildren();
-    if (!hint) return toast("Einen Moment noch");
+    if (!hint) return toast("Einen Moment noch", "nudge");
     const x = hint;
     hintBox.replaceChildren(h("button", { type: "button", class: "hintcard", onclick: () => { input.value = x.tr; hintBox.replaceChildren(); input.focus(); grow(); } }, h("small", {}, "Zum Beispiel"), h("b", {}, x.de), h("em", {}, "Türkisch zeigen und übernehmen")));
   }
@@ -92,7 +94,7 @@ function openChat(scene: Scenario) {
     const el = h("details", { class: "fix" }, h("summary", {}, icon("bulb", 18), h("span", { lang: "tr" }, c.better)),
       h("p", {}, c.why), note,
       h("div", { class: "msgbar" },
-        h("button", { type: "button", class: "link", onclick: () => toast(addCard({ tr: c.better, de: c.de ?? c.why, note: c.de && c.why, topic: "Aus Gesprächen" }, "chat") ? "Zu den Karten gelegt" : "Gibt es schon") }, "Merken"),
+        h("button", { type: "button", class: "link", onclick: () => (addCard({ tr: c.better, de: c.de ?? c.why, note: c.de && c.why, topic: "Aus Gesprächen" }, "chat") ? toast("Zu den Karten gelegt", "card") : toast("Gibt es schon", "nudge")) }, "Merken"),
         h("button", { type: "button", class: "link", onclick: async (e: Event) => {
           const b = e.currentTarget as HTMLButtonElement;
           b.disabled = true;
@@ -124,6 +126,7 @@ function openChat(scene: Scenario) {
     try {
       const r = await chatTurn(app.P.sample!, app.S, scene, turns, done, ctl.signal);
       wait.remove();
+      sound("message");
       const mine = turns.at(-1);
       if (mine?.who === "you") {
         if (r.correction) {
@@ -131,20 +134,22 @@ function openChat(scene: Scenario) {
           app.S.log.mistakes.push(m);
           fixes.push({ c: r.correction, m });
           log.append(fixCard(r.correction, m));
+          sound("fix", 0, 0.35);
         } else log.append(h("p", { class: "fine" }, icon("check", 16), "Passt so"));
       }
       const fresh = r.done.filter((d) => !done.includes(d));
       done = r.done;
       fresh.forEach((d) => goals.children[d]?.classList.add("done"));
-      if (fresh.length) toast(done.length === scene.goals.length ? "Alle Missionen geschafft!" : "Mission geschafft!");
+      if (fresh.length) toast(done.length === scene.goals.length ? "Alle Missionen geschafft!" : "Mission geschafft!", "mission");
       const t: Turn = { who: "them", tr: r.reply_tr, de: r.reply_de };
       turns.push(t);
       const b = bubble(t);
       for (const p of r.phrases)
-        b.append(h("button", { type: "button", class: "phrase", onclick: (e: Event) => { addCard({ ...p, topic: "Aus Gesprächen" }, "chat"); (e.currentTarget as HTMLElement).classList.add("got"); toast("Zu den Karten gelegt"); } }, icon("plus", 16), h("span", { lang: "tr" }, p.tr)));
+        b.append(h("button", { type: "button", class: "phrase", onclick: (e: Event) => { addCard({ ...p, topic: "Aus Gesprächen" }, "chat"); (e.currentTarget as HTMLElement).classList.add("got"); toast("Zu den Karten gelegt", "card"); } }, icon("plus", 16), h("span", { lang: "tr" }, p.tr)));
       log.append(b);
       hint = r.hint_tr ? { tr: r.hint_tr, de: r.hint_de } : null;
     } catch (e) {
+      errorSound(e);
       wait.remove();
       log.append(h("div", { class: "notice" }, h("p", {}, errorText(e)), h("button", { class: "btn small", type: "button", onclick: (ev: Event) => { (ev.currentTarget as HTMLElement).parentElement!.remove(); turn(); } }, "Noch einmal")));
     }
@@ -162,6 +167,7 @@ function openChat(scene: Scenario) {
     input.value = "";
     grow();
     hintBox.replaceChildren();
+    sound("send");
     const t: Turn = { who: "you", tr: text };
     turns.push(t);
     log.append(bubble(t));
@@ -175,6 +181,7 @@ function openChat(scene: Scenario) {
     if (!turns.some((t) => t.who === "you")) return go("family");
     app.S.log.sessions.push({ at: Date.now(), scenario: scene.title, turns: turns.map(({ who, tr }) => ({ who, tr })) });
     save("log", "skills");
+    sound(done.length === scene.goals.length ? "learned" : "done");
     const mine = turns.filter((t) => t.who === "you").length;
     stage("end",
       h("div", { class: "end-art score" }, h("b", {}, `${done.length}/${scene.goals.length}`)),

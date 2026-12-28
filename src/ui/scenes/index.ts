@@ -8,6 +8,7 @@ import { HARD, lower, type Role } from "../../tr/morph";
 import { block, markup } from "../blocks";
 import { glue, h, icon, svg, type Child } from "../dom";
 import { SCENE } from "./art";
+import { sound } from "../../sound";
 
 // ------------------------------------------------------------------ scenes
 
@@ -138,6 +139,7 @@ export function visualCard(id: VisualId, unlock: () => void): VisualCard {
     const m = v.missions[i];
     const x = v.options.find((q) => q.key === key)!;
     const ok = key === m.want;
+    sound(ok ? "right" : "wrong", ok ? i : 0);
     btns.forEach((b, j) => {
       b.classList.toggle("ok", ok && opts[j].key === key);
       b.classList.toggle("no", !ok && opts[j].key === key);

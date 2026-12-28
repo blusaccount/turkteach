@@ -264,6 +264,7 @@ export interface Profile {
   history: MemoryVersion[];
   lastDream: number;
   autoDream: boolean;
+  sounds: boolean;
 }
 
 export interface Log {
@@ -281,7 +282,7 @@ export interface AppState {
 
 export const emptyProfile = (): Profile => ({
   learnerName: "", partnerName: "", about: emptyAbout(), level: "Anfänger (A1), kennt Duolingo",
-  memories: [], scenarios: [], drills: [], pending: null, dreams: [], history: [], lastDream: 0, autoDream: true,
+  memories: [], scenarios: [], drills: [], pending: null, dreams: [], history: [], lastDream: 0, autoDream: true, sounds: true,
 });
 export const emptyLog = (): Log => ({ mistakes: [], sessions: [], reviews: 0 });
 

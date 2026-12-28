@@ -14,6 +14,7 @@ import { aboutSheet } from "./about";
 import { settings } from "./settings";
 import { sprintMenu } from "./sprint";
 import { xrayView } from "./xray";
+import { sound } from "../sound";
 
 const greeting = () => {
   const t = new Date().getHours();
@@ -63,7 +64,12 @@ function courses(next: StepId | null): { tabs: HTMLElement; table: HTMLElement; 
   let rest = 0;
   table.addEventListener("scroll", () => {
     clearTimeout(rest);
-    rest = window.setTimeout(() => table.clientWidth && mark(Math.round(table.scrollLeft / table.clientWidth)), 90);
+    rest = window.setTimeout(() => {
+      if (!table.clientWidth) return;
+      const i = Math.round(table.scrollLeft / table.clientWidth);
+      if (i !== shown.course) sound("swish", i); // a tapped tab has already made its sound
+      mark(i);
+    }, 90);
   }, { passive: true });
   // The width is only known once it is on the page, and changes when the window does.
   new ResizeObserver(() => slide(shown.course, false)).observe(table);

@@ -9,6 +9,7 @@ import { applyChanges, dreamEffect, MEASURED, tallyFresh, wobbles, type DreamPro
 import { ERR_DE } from "../tr/check";
 import { cardId } from "../content/phrases";
 import { h, icon, type Child } from "./dom";
+import { errorSound, sound } from "../sound";
 
 const KIND: Record<Memory["kind"], [string, string]> = {
   weak: ["bolt", "Wackelt"], strength: ["check", "Kannst du"], focus: ["spark", "Schwerpunkt"], fact: ["user", "Über dich"],
@@ -32,9 +33,11 @@ export async function startDream() {
     app.S.profile.pending = await dream(app.P.sample, app.S, (p) => { phase = p; redraw(); }, running.signal);
     app.S.profile.lastDream = Date.now();
     save("profile");
-    if (app.tab !== "dreams") toast("Ich habe von deinem Türkisch geträumt");
+    if (app.tab !== "dreams") toast("Ich habe von deinem Türkisch geträumt", "dream");
+    else sound("dream");
   } catch (e) {
     error = errorText(e);
+    errorSound(e);
   }
   running = null;
   phase = "";
@@ -81,7 +84,7 @@ function review(p: DreamProposal): HTMLElement {
     });
     f.pending = null;
     save("profile", "deck");
-    toast("Übernommen. Die nächste Runde weiß Bescheid.");
+    toast("Übernommen. Die nächste Runde weiß Bescheid.", "accept");
     go("dreams");
   };
   const drop = () => {
@@ -102,7 +105,7 @@ function review(p: DreamProposal): HTMLElement {
     } catch (e) {
       german.disabled = false;
       german.textContent = "Auf Deutsch übersetzen";
-      toast(errorText(e));
+      toast(errorText(e), "error");
     }
   } }, "Auf Deutsch übersetzen");
 
@@ -114,7 +117,7 @@ function review(p: DreamProposal): HTMLElement {
     group("Übungen für dich", p.drills.map((d) => item(d, "bolt", h("span", { lang: "tr" }, d.tr), d.de, [h("p", {}, d.why)]))),
     group("Karten", p.cards.map((c) => item(c, "cards", h("span", { lang: "tr" }, c.tr), c.de, [c.note && h("p", {}, c.note), h("p", { class: "muted" }, c.why)]))),
     group("Szenen", p.scenarios.map((s) => item(s, "chat", s.title, s.goals.join(", "), [h("p", {}, s.setting), h("p", { class: "muted" }, s.why)]))),
-    h("div", { class: "row sticky" }, h("button", { class: "btn ghost", type: "button", onclick: drop }, "Verwerfen"), h("button", { class: "btn wide", type: "button", onclick: accept }, "Übernehmen")));
+    h("div", { class: "row sticky" }, h("button", { class: "btn ghost", type: "button", "data-snd": "drop", onclick: drop }, "Verwerfen"), h("button", { class: "btn wide", type: "button", onclick: accept }, "Übernehmen")));
 }
 
 const pct = (x: number | null) => (x === null ? "" : `${Math.round(x * 100)} %`);
@@ -166,7 +169,7 @@ function view(): HTMLElement {
     h("section", { class: "band night" }, h("header", { class: "top" }, h("h1", {}, "Träume")), moon, h("div", { class: "moontext" }, ...status),
       error && h("p", { class: "err" }, error),
       running ? h("button", { class: "btn light", type: "button", onclick: () => running?.abort() }, "Anhalten")
-        : !f.pending && P.sample && m > 0 && h("button", { class: "btn light", type: "button", onclick: startDream }, "Jetzt träumen")),
+        : !f.pending && P.sample && m > 0 && h("button", { class: "btn light", type: "button", "data-snd": "scan", onclick: startDream }, "Jetzt träumen")),
     h("div", { class: "below" },
       f.pending && !running && review(f.pending),
       !P.sample && h("p", { class: "notice" }, "Geträumt wird mit Claude. Öffne die App in claude.ai."),
@@ -175,7 +178,7 @@ function view(): HTMLElement {
       f.memories.length > 0 && h("section", {}, h("h2", {}, "Was ich über dich weiß"), h("ul", { class: "mem" }, f.memories.map((x) =>
         h("li", {}, h("details", {}, h("summary", {}, icon(KIND[x.kind][0], 20), h("span", {}, x.text)),
           h("div", { class: "more" }, x.evidence.map((e) => h("p", { class: "quote", lang: "tr" }, e)),
-            h("button", { class: "btn small ghost", type: "button", onclick: () => { f.history.push({ at: Date.now(), reason: "Vor dem Löschen", level: f.level, memories: f.memories }); f.memories = f.memories.filter((y) => y !== x); save("profile"); go("dreams"); } }, icon("trash", 18), "Stimmt nicht, vergessen")))))),
+            h("button", { class: "btn small ghost", type: "button", "data-snd": "drop", onclick: () => { f.history.push({ at: Date.now(), reason: "Vor dem Löschen", level: f.level, memories: f.memories }); f.memories = f.memories.filter((y) => y !== x); save("profile"); go("dreams"); } }, icon("trash", 18), "Stimmt nicht, vergessen")))))),
         f.history.length > 0 && h("button", { class: "link", type: "button", onclick: memorySheet }, "Frühere Stände")),
       f.dreams.some((d) => d.accepted) && h("section", {}, h("h2", {}, "Hat es geholfen?"), [...f.dreams].reverse().filter((d) => d.accepted).slice(0, 5).map((d) =>
         h("article", { class: "past" }, h("header", {}, h("b", {}, new Date(d.at).toLocaleDateString("de-DE", { day: "numeric", month: "long" })), h("small", {}, `${d.accepted} übernommen`)), h("p", {}, d.summary), effect(d)))),

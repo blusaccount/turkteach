@@ -4,6 +4,7 @@ import { app, sheet } from "../app";
 import { askTeacher } from "../ai";
 import { errorText } from "../platform";
 import { h, icon } from "./dom";
+import { errorSound, sound } from "../sound";
 
 export function askSheet(about: string, first = "") {
   const out = h("div", { class: "answer", "aria-live": "polite" });
@@ -16,11 +17,14 @@ export function askSheet(about: string, first = "") {
     if (!q.trim()) return input.focus();
     ctl = new AbortController();
     send.textContent = "Anhalten";
+    sound("send");
     out.replaceChildren(h("p", { class: "thinking" }, "Öğretmen denkt nach"));
     try {
       const text = await askTeacher(app.P.sample!, app.S, about, q.trim(), (t) => out.replaceChildren(h("p", {}, t)), ctl.signal);
       out.replaceChildren(h("p", {}, text));
+      sound("message");
     } catch (e) {
+      errorSound(e);
       out.replaceChildren(h("p", { class: "err" }, errorText(e)));
     }
     ctl = null;

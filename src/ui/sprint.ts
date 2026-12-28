@@ -8,6 +8,7 @@ import { shuffle } from "../learn/exercises";
 import { block } from "./blocks";
 import { h, iconBtn } from "./dom";
 import { cheat } from "./rules";
+import { sound } from "../sound";
 
 interface Mode {
   id: string;
@@ -50,6 +51,8 @@ function run(m: Mode) {
   let left = SECONDS * 1000;
   let last = performance.now();
   let timer = 0;
+  let second = SECONDS;
+  sound("start");
 
   const clock = h("div", { class: "bar time" }, h("i"));
   const points = h("output", { class: "points" }, "0");
@@ -78,6 +81,8 @@ function run(m: Mode) {
       score += 10 + Math.min(combo, 10) * 2;
       points.textContent = String(score);
     } else combo = 0;
+    sound(ok ? "right" : "wrong", ok ? Math.min(combo - 1, 6) : 0);
+    if (ok && combo % 10 === 0) sound("streak", 0, 0.2);
     comboEl.textContent = combo >= 3 ? `${combo}× in Folge` : "";
     locked = true;
     word.className = `sprintword ${ok ? "yes" : "nope"}`;
@@ -101,6 +106,12 @@ function run(m: Mode) {
     if (!locked || word.classList.contains("yes")) left -= now - last;
     last = now;
     (clock.firstChild as HTMLElement).style.width = `${Math.max(0, (left / (SECONDS * 1000)) * 100)}%`;
+    // The last five seconds are counted down aloud.
+    const s = Math.ceil(left / 1000);
+    if (s < second) {
+      second = s;
+      if (s > 0 && s <= 5) sound("tick", s);
+    }
     if (left <= 0) finish(false);
   };
   timer = window.setInterval(tick, 100);
@@ -113,6 +124,8 @@ function run(m: Mode) {
     for (let i = 0; i < Math.floor(n / 5); i++) countAnswer();
     save("skills", "log");
     if (quit) return go();
+    sound("timeup");
+    sound(score > old ? "record" : "done", 0, 0.55);
     stage("end",
       h("div", { class: "end-art score" }, h("b", {}, String(score))),
       h("h1", {}, score > old ? "Neuer Rekord!" : "Super!"),
