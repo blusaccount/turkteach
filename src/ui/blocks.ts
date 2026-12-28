@@ -6,7 +6,7 @@ import type { Blocks } from "../content/steps";
 import { h, type Child } from "./dom";
 
 export const ROLE_DE: Record<Role, string> = {
-  stem: "Wort", plural: "Mehrzahl", poss: "wessen", case: "Fall", neg: "nicht", tense: "Zeit", mood: "wollen/können", person: "wer", ask: "Frage", buffer: "Bindelaut",
+  stem: "Wort", plural: "Mehrzahl", poss: "wessen", case: "Fall", neg: "nicht", tense: "Zeit", mood: "wollen/können", person: "wer", ask: "Frage", buffer: "Bindebuchstabe",
 };
 
 export const block = (t: string, role: Role, small = "") =>

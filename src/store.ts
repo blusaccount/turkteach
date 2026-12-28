@@ -7,13 +7,15 @@
 import { fromSm2, freshMemo } from "./learn/fsrs";
 import { OLD_TOPICS } from "./content/phrases";
 import {
-  emptyLog, emptyProfile, emptySkills, starterCards,
+  emptyAbout, emptyLog, emptyProfile, emptySkills, starterCards,
   type AppState, type Card, type DreamProposal, type Log, type Profile, type Scenario, type Skills,
 } from "./state";
 import type { Platform } from "./platform";
 
 export type DocName = "deck2" | "profile2" | "log2" | "skills2";
 const NEW: DocName[] = ["deck2", "profile2", "log2", "skills2"];
+/** Written from outside by a nightly Claude session, only ever read here. See docs/night.md. */
+export const NIGHT = "night";
 const OLD = ["deck", "profile", "log"];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -193,12 +195,23 @@ export function migrate(old: Raw): AppState {
   return { cards: mergeDeck(cards), skills: emptySkills(), profile, log };
 }
 
+/** Take over a dream from the night, unless a newer look or an open proposal is in the way. */
+export function takeNight(p: Profile, raw: Raw | undefined): boolean {
+  const d = raw?.proposal && proposal(raw.proposal);
+  if (!d || !(Number(d.at) > p.lastDream) || (p.pending && !p.pending.english)) return false;
+  p.pending = d;
+  p.lastDream = Number(d.at);
+  return true;
+}
+
 /** `fresh` is true when old data was converted and should be saved in the new shape. */
-export async function loadState(store: Store): Promise<{ state: AppState; fresh: boolean }> {
-  const d = await store.read(NEW);
+export async function loadState(store: Store): Promise<{ state: AppState; fresh: boolean; night?: boolean }> {
+  const d = await store.read([...NEW, NIGHT]);
   if (!d.profile2 && !d.deck2 && !d.skills2) return { state: migrate(await store.read(OLD)), fresh: true };
   const profile: Profile = { ...emptyProfile(), ...d.profile2 };
+  profile.about = { ...emptyAbout(), ...d.profile2?.about };
   profile.pending = proposal(profile.pending as Raw | null);
+  const night = takeNight(profile, d[NIGHT]);
   const skills: Skills = { ...emptySkills(), ...d.skills2 };
-  return { state: { cards: mergeDeck(arr(d.deck2?.cards)), profile, skills, log: { ...emptyLog(), ...d.log2 } }, fresh: false };
+  return { state: { cards: mergeDeck(arr(d.deck2?.cards)), profile, skills, log: { ...emptyLog(), ...d.log2 } }, fresh: false, night };
 }

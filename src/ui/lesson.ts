@@ -5,31 +5,42 @@ import { stepOf, type LessonCard, type StepId } from "../content/steps";
 import { ladder, shuffle } from "../learn/exercises";
 import { stepRound } from "../learn/session";
 import { fill, isCold, skill, tally } from "../state";
+import type { Role } from "../tr/morph";
 import { dish, steam } from "./art";
 import { askSheet } from "./ask";
 import { block, markup } from "./blocks";
-import { h, icon, iconBtn, type Child } from "./dom";
+import { glue, h, icon, iconBtn, type Child } from "./dom";
 import { play } from "./player";
 import { VISUAL } from "./rules";
+import { visualCard } from "./scenes";
 
 const rows = (r?: [string, string][]) => r && h("ul", { class: "rows" }, r.map(([tr, de], i) => h("li", { style: `--i:${i}` }, h("span", { lang: "tr" }, markup(tr)), h("span", { class: "de" }, de))));
 
 const lay = (top: Child[], bottom: Child[]) => [h("section", { class: "ask" }, ...top), h("section", { class: "act" }, ...bottom)];
 
-function drawCard(c: LessonCard, unlock: () => void): HTMLElement[] {
+/** `more` is set by cards with several tasks: it moves to the next one and is false after the last. */
+function drawCard(c: LessonCard, role: Role, unlock: () => void, more: (f: () => boolean) => void): HTMLElement[] {
   switch (c.t) {
     case "look":
       unlock();
-      return lay([h("h2", {}, c.head)], [rows(c.rows)]);
+      return lay([h("h2", {}, glue(c.head))], [rows(c.rows)]);
     case "rule":
       unlock();
-      return lay([h("h2", {}, c.head), h("p", { class: "say" }, c.text)], [c.visual !== "none" && c.visual !== "buffer" && c.visual !== "persons" && VISUAL[c.visual](), rows(c.rows)]);
+      return lay([h("h2", {}, glue(c.head)), h("p", { class: "say" }, glue(c.text))], [c.visual !== "none" && c.visual !== "buffer" && c.visual !== "persons" && VISUAL[c.visual](), rows(c.rows)]);
     case "trap":
       unlock();
-      return lay([h("h2", {}, c.head), h("p", { class: "say" }, c.text)], [h("div", { class: "versus" }, h("p", { class: "bad", lang: "tr" }, icon("close", 26), h("s", {}, c.wrong)), h("p", { class: "ok", lang: "tr" }, icon("check", 26), markup(c.right)))]);
+      return lay([h("h2", {}, glue(c.head)), h("p", { class: "say" }, glue(c.text))], [h("div", { class: "versus" }, h("p", { class: "bad", lang: "tr" }, icon("close", 26), h("s", {}, c.wrong)), h("p", { class: "ok", lang: "tr" }, icon("check", 26), markup(c.right)))]);
+    case "see": {
+      const v = visualCard(c.vis, unlock);
+      more(v.advance);
+      const [top, bottom] = lay(v.top, v.bottom);
+      top.classList.add("see");
+      bottom.classList.add("see");
+      return [top, bottom];
+    }
     case "tip":
       unlock();
-      return lay([h("h2", {}, c.text)], [h("div", { class: "tip" }, h("p", { class: "bubble", lang: "tr" }, c.tr), h("p", { class: "de" }, c.de))]);
+      return lay([h("h2", {}, glue(c.text))], [h("div", { class: "tip" }, h("p", { class: "bubble", lang: "tr" }, c.tr), h("p", { class: "de" }, c.de))]);
     case "quiz": {
       const slot = h("span", { class: "gap" }, " ");
       const why = h("p", { class: "say", role: "status" });
@@ -41,12 +52,12 @@ function drawCard(c: LessonCard, unlock: () => void): HTMLElement[] {
           if (opts[j].i === c.answer) b.classList.add("ok");
           else if (opts[j].i === i) b.classList.add("no");
         });
-        slot.replaceChildren(block(c.options[c.answer], "case"));
-        why.textContent = c.why;
+        slot.replaceChildren(block(c.options[c.answer], c.role ?? role));
+        why.textContent = glue(c.why);
         unlock();
       } }, o));
       const spaced = ["mı", "mi", "mu", "mü"].includes(c.options[c.answer]);
-      return lay([h("h2", {}, c.head), h("p", { class: "line", lang: "tr" }, c.word, spaced ? " " : "", slot)], [h("div", { class: "opts two" }, btns), why]);
+      return lay([h("h2", {}, glue(c.head)), h("p", { class: "line", lang: "tr" }, c.word, spaced ? " " : "", slot)], [h("div", { class: "opts two" }, btns), why]);
     }
   }
 }
@@ -64,13 +75,19 @@ export function startLesson(id: StepId) {
   function show() {
     [...dots.children].forEach((d, j) => d.classList.toggle("on", j <= i));
     const last = i === s.cards.length - 1;
+    let more = () => false;
     const btn = h("button", { class: "btn wide", type: "button", disabled: true, onclick: () => {
+      if (more()) {
+        btn.disabled = true;
+        return;
+      }
       i++;
       if (i < s.cards.length) show();
       else practise(id);
     } }, last ? "Ausprobieren" : "Weiter");
-    const card = h("div", { class: "box enter" }, ...drawCard(s.cards[i], () => (btn.disabled = false)));
-    card.firstElementChild!.append(h("div", { class: "corner" }, dish(id)));
+    const card = h("div", { class: "box enter" }, ...drawCard(s.cards[i], s.role, () => (btn.disabled = false), (f) => (more = f)));
+    // Next to a picture that explains something, the plate would only distract.
+    if (s.cards[i].t !== "see") card.firstElementChild!.append(h("div", { class: "corner" }, dish(id)));
     box.replaceWith(card);
     box = card;
     foot.replaceChildren(btn);
@@ -100,17 +117,16 @@ export function stepSheet(id: StepId) {
     d.close();
     f();
   };
-  const d = sheet(s.dish,
-    h("div", { class: "stepsheet" },
+  const d = sheet(s.title,
+    h("div", { class: "stepsheet", "data-course": String(s.course) },
       h("div", { class: "plate-big" }, learned && !isCold(k) && steam(), dish(id)),
-      h("h3", {}, s.title),
       h("p", { class: "muted" }, `${learned ? "Du kannst" : "Danach kannst du"} ${s.can}.`),
       learned && h("div", { class: "meter" }, h("i", { style: `width:${Math.round(fill(k) * 100)}%` })),
-      learned && h("p", { class: "muted small" }, t.n ? `${t.right} der letzten ${t.n} richtig${isCold(k) ? ", wird kalt" : ""}` : ""),
+      learned && h("p", { class: "muted small" }, t.n ? `${t.right} der letzten ${t.n} Antworten richtig${isCold(k) ? ". Lange nicht geübt, wird kalt." : ""}` : ""),
       h("div", { class: "col" },
         learned
           ? [h("button", { class: "btn", type: "button", onclick: close(() => practise(id)) }, isCold(k) ? "Aufwärmen" : "Üben"), h("button", { class: "btn ghost", type: "button", onclick: close(() => startLesson(id)) }, "Lektion noch einmal")]
-          : [h("button", { class: "btn", type: "button", onclick: close(() => startLesson(id)) }, "Lernen"), h("button", { class: "btn ghost", type: "button", onclick: close(() => test(id)) }, "Kann ich schon")],
+          : [h("button", { class: "btn", type: "button", onclick: close(() => startLesson(id)) }, "Lernen"), h("button", { class: "btn ghost", type: "button", onclick: close(() => test(id)) }, "Kann ich schon (6 Fragen)")],
       ),
     ),
   );

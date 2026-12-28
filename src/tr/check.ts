@@ -47,17 +47,29 @@ export function check(given: string, expected: string, opts: { strict?: boolean 
 export type ErrId = "harmony" | "hard" | "soft" | "buffer" | "missing" | "suffix" | "person" | "letters" | "word" | "order" | "meaning";
 
 export const ERR_DE: Record<ErrId, string> = {
-  harmony: "Vokalharmonie",
+  harmony: "Vokal in der Endung",
   hard: "d oder t",
-  soft: "Weiches p, ç, t, k",
+  soft: "p, ç, t, k werden weich",
   buffer: "Bindebuchstabe",
-  missing: "Endung vergessen",
+  missing: "Fehlende Endung",
   suffix: "Falsche Endung",
   person: "Falsche Person",
   letters: "ı/i, ö/o, ş/s …",
   word: "Falsches Wort",
-  order: "Satzstellung",
+  order: "Reihenfolge der Wörter",
   meaning: "Bedeutung",
+};
+
+/** Headline over a wrong answer: says what to look at. */
+export const ERR_HEAD: Partial<Record<ErrId, string>> = {
+  harmony: "Der Vokal passt nicht",
+  hard: "d oder t?",
+  soft: "Hier ändert sich ein Buchstabe",
+  buffer: "Achte auf den Bindebuchstaben",
+  missing: "Da fehlt eine Endung",
+  suffix: "Falsche Endung",
+  person: "Falsche Person",
+  order: "Andere Reihenfolge",
 };
 
 const swapVowels = (s: string) => [...s].map((c) => (VOWELS.includes(c) ? "V" : c)).join("");
@@ -77,6 +89,12 @@ export function diagnose(given: string, target: Seg[]): ErrId {
   if (swapVowels(g) === swapVowels(t)) {
     const stemPart = g.slice(0, stem.length);
     if (stemPart !== stem && fold(stemPart) === fold(stem) && fold(g) === fold(t)) return "letters";
+    // anneme and annemi differ in one vowel, but they are two endings, not a slip in harmony.
+    const at = [...t].findIndex((c, i) => c !== g[i]);
+    let end = 0;
+    const seg = target.find((s) => (end += bare(s.t).length) > at);
+    const low = (c: string) => c === "a" || c === "e";
+    if ((seg?.role === "case" || seg?.role === "poss") && low(g[at]) !== low(t[at])) return "suffix";
     return "harmony";
   }
   if (g.length === t.length) {
